@@ -24,6 +24,8 @@ import com.circulo.app.notify.Scheduler
 import com.circulo.app.ui.AppViewModel
 import com.circulo.app.ui.components.SectionCard
 import com.circulo.app.ui.theme.Palettes
+import com.circulo.app.data.Category
+import com.circulo.app.ui.privacy.CategoryPicker
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -77,6 +79,21 @@ fun SettingsScreen(vm: AppViewModel) {
                     )
                     Text("Así se verá el texto de tus contactos.", style = MaterialTheme.typography.bodyLarge)
                     Spacer(Modifier.height(4.dp))
+                }
+            }
+
+            SectionCard("Privacidad") {
+                val privacy by vm.privacy.collectAsStateWithLifecycle()
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Text(
+                        "Qué ven los contactos que no están en ningún círculo",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    CategoryPicker(
+                        selected = privacy.defaultCategories.mapNotNull { Category.of(it) }.toSet(),
+                        onChange = { vm.setDefaultCategories(it) },
+                        showTemplates = false,
+                    )
                 }
             }
 

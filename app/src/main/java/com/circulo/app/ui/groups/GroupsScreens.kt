@@ -17,7 +17,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.circulo.app.data.Category
+import com.circulo.app.data.CircleTemplate
 import com.circulo.app.data.ContactGroup
+import com.circulo.app.ui.privacy.CategoryPicker
 import com.circulo.app.ui.AppViewModel
 import com.circulo.app.ui.components.Avatar
 import com.circulo.app.ui.components.BackTopBar
@@ -104,7 +107,9 @@ fun GroupEditScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
     val groups by vm.groups.collectAsStateWithLifecycle()
     val contacts by vm.contacts.collectAsStateWithLifecycle()
     val existing = groups.firstOrNull { it.id == id }
-    var g by remember(existing?.id) { mutableStateOf(existing ?: ContactGroup()) }
+    var g by remember(existing?.id) {
+        mutableStateOf(existing ?: ContactGroup(categories = CircleTemplate.CLOSE.categories.map { it.id }))
+    }
     var confirmDelete by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -130,6 +135,12 @@ fun GroupEditScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Emojis.forEach { e -> FilterChip(g.emoji == e, { g = g.copy(emoji = e) }, { Text(e, fontSize = 18.sp) }) }
                 }
+                Spacer(Modifier.height(16.dp))
+                Text("Qué ven de ti", style = MaterialTheme.typography.titleSmall)
+                CategoryPicker(
+                    selected = g.categories.mapNotNull { Category.of(it) }.toSet(),
+                    onChange = { set -> g = g.copy(categories = Category.entries.filter { it in set }.map { it.id }) },
+                )
                 Spacer(Modifier.height(16.dp))
                 Text("Miembros (${g.memberIds.size})", style = MaterialTheme.typography.titleSmall)
             }

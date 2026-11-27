@@ -19,12 +19,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.circulo.app.ui.AppViewModel
 import com.circulo.app.ui.contacts.ProfileDetails
 import com.circulo.app.ui.contacts.ProfileHeader
+import com.circulo.app.ui.privacy.PreviewPickerDialog
+import com.circulo.app.ui.privacy.WhoSeesCard
 import com.circulo.app.util.Actions
 import com.circulo.app.util.Weeks
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyProfileScreen(vm: AppViewModel, onEdit: () -> Unit, onWeekly: () -> Unit) {
+fun MyProfileScreen(vm: AppViewModel, onEdit: () -> Unit, onWeekly: () -> Unit, onPreviewAs: (String) -> Unit) {
     val me by vm.myProfile.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
@@ -79,6 +81,9 @@ fun MyProfileScreen(vm: AppViewModel, onEdit: () -> Unit, onWeekly: () -> Unit) 
             }
 
             ProfileDetails(p, isMe = true)
+            var picking by remember { mutableStateOf(false) }
+            WhoSeesCard(vm, onPreview = { picking = true })
+            if (picking) PreviewPickerDialog(vm, onPick = { picking = false; onPreviewAs(it) }, onDismiss = { picking = false })
             OutlinedButton(onClick = vm::signOut, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.AutoMirrored.Filled.Logout, null); Spacer(Modifier.width(8.dp)); Text("Cerrar sesión")
             }

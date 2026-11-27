@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.circulo.app.ui.AppViewModel
 import com.circulo.app.ui.components.BackTopBar
+import com.circulo.app.ui.privacy.WhatTheySeeCard
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -55,6 +56,7 @@ fun ContactDetailScreen(vm: AppViewModel, uid: String, onBack: () -> Unit) {
                 }
             }
             ProfileDetails(p)
+            WhatTheySeeCard(vm, p)
             Spacer(Modifier.height(24.dp))
         }
     }
