@@ -49,7 +49,7 @@ class GroupWidgetConfigActivity : ComponentActivity() {
                     when {
                         list == null -> Box(Modifier.padding(pad).fillMaxSize()) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                         list.isEmpty() -> Text(
-                            "Aún no tienes grupos. Abre Círculo → Grupos para crear uno.",
+                            "Aún no tienes grupos. Abre Círculo → Mis Círculos para crear uno.",
                             Modifier.padding(pad).padding(24.dp),
                         )
                         else -> LazyColumn(Modifier.padding(pad)) {

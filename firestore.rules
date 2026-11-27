@@ -5,6 +5,10 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // Documento de contacto: solo { since: número }
+    function validContact() {
+      return request.resource.data.keys().hasOnly(['since']) && request.resource.data.since is int;
+    }
     function isContactOf(uid) {
       return signedIn() && exists(/databases/$(database)/documents/users/$(uid)/contacts/$(request.auth.uid));
     }
@@ -17,8 +21,8 @@ service cloud.firestore {
       match /contacts/{other} {
         allow read: if isMe(uid);
         // Yo me añado / tú me aceptas (debe existir la solicitud uid -> yo)
-        allow create: if isMe(uid)
-          || (isMe(other) && exists(/databases/$(database)/documents/requests/$(uid + '_' + other)));
+        allow create: if validContact() && (isMe(uid)
+          || (isMe(other) && exists(/databases/$(database)/documents/requests/$(uid + '_' + other))));
         // Cualquiera de los dos puede romper la relación
         allow delete: if isMe(uid) || isMe(other);
       }
@@ -39,7 +43,9 @@ service cloud.firestore {
     // Código de 6 letras -> uid
     match /codes/{code} {
       allow get: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow create: if signedIn() && code.matches('^[A-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
     }
 
     // Solicitudes de contacto
@@ -47,7 +53,12 @@ service cloud.firestore {
       allow get: if signedIn() && (rid.matches(request.auth.uid + '_.*') || rid.matches('.*_' + request.auth.uid));
       allow list: if signedIn() && resource.data.toUid == request.auth.uid;
       allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'fromName', 'createdAt'])
         && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid != request.auth.uid
+        && request.resource.data.fromName is string
+        && request.resource.data.fromName.size() <= 60
         && rid == request.auth.uid + '_' + request.resource.data.toUid;
       allow delete: if signedIn() && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
     }

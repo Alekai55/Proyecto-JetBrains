@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        pendingOpen.value = intent.getStringExtra(EXTRA_OPEN)
+        if (savedInstanceState == null) pendingOpen.value = intent.getStringExtra(EXTRA_OPEN)
         if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
 
         setContent {

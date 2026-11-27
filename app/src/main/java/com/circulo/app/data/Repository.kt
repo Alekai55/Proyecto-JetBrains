@@ -148,8 +148,9 @@ class Repository(
             accept(ContactRequest(id = reverse.id, fromUid = target, toUid = myUid))
             return "¡Ya sois contactos!"
         }
-        db.collection("requests").document("${myUid}_$target")
-            .set(ContactRequest(fromUid = myUid, toUid = target, fromName = myName, createdAt = System.currentTimeMillis()))
+        val mine = db.collection("requests").document("${myUid}_$target")
+        if (runCatching { mine.get().await().exists() }.getOrDefault(false)) error("Ya le enviaste una solicitud")
+        mine.set(ContactRequest(fromUid = myUid, toUid = target, fromName = myName, createdAt = System.currentTimeMillis()))
             .await()
         return "Solicitud enviada"
     }

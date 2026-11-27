@@ -59,6 +59,15 @@ object Notifier {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(pi)
             .setAutoCancel(true)
+            // Datos personales de contactos: no mostrarlos en la pantalla de bloqueo
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat.Builder(ctx, channel)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle("Círculo")
+                    .setContentText("Tienes novedades en tu círculo")
+                    .build(),
+            )
             .build()
         NotificationManagerCompat.from(ctx).notify(id, n)
     }
