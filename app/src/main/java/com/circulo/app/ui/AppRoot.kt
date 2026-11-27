@@ -89,6 +89,11 @@ private fun MainNav(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -
         if (pendingOpen != null) onOpenConsumed()
     }
 
+    // Refrescar novedades cada vez que se entra en la pestaña
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { if (it == Tab.FEED.ordinal) vm.refreshEvents() }
+    }
+
     NavHost(nav, startDestination = Routes.Home) {
         composable<Routes.Home> {
             val reqs by vm.requests.collectAsStateWithLifecycle()

@@ -7,6 +7,7 @@ import com.circulo.app.util.Weeks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.glance.appwidget.updateAll
 
@@ -33,9 +34,17 @@ class AppViewModel : ViewModel() {
 
     val authState: StateFlow<AuthState> = repo.authState.flatMapLatest { uid ->
         if (uid == null) flowOf(AuthState.SignedOut)
-        else repo.profileFlow(uid)
-            .map { p -> if (p == null || p.firstName.isBlank()) AuthState.NeedsProfile else AuthState.Ready }
-            .catch { emit(AuthState.NeedsProfile) }
+        else repo.profileStateFlow(uid)
+            .map { r ->
+                val p = r?.getOrNull() ?: return@map if (r == null) AuthState.Loading else AuthState.NeedsProfile
+                if (p.firstName.isBlank()) AuthState.NeedsProfile else AuthState.Ready
+            }
+            // Error de red/permisos: NO mandar al alta de perfil; reintentar con espera creciente
+            .retryWhen { _, attempt ->
+                emit(AuthState.Loading)
+                delay(minOf(30_000L, 1_000L shl attempt.toInt().coerceAtMost(5)))
+                true
+            }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AuthState.Loading)
 
     val contacts = repo.contactsFlow().state(emptyList())
@@ -138,9 +147,17 @@ class AppViewModel : ViewModel() {
     }
 
     // ---- Novedades ----
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
+
     fun refreshEvents() = viewModelScope.launch {
+        if (_refreshing.value) return@launch
+        _refreshing.value = true
         val since = System.currentTimeMillis() - 21L * 86_400_000
-        _events.value = runCatching { repo.eventsSince(contacts.value.map { it.uid }, since) }.getOrDefault(emptyList())
+        // IDs desde Firestore (no depende de que la lista de contactos ya esté cargada)
+        val ids = runCatching { repo.contactIds() }.getOrElse { contacts.value.map { it.uid } }
+        runCatching { repo.eventsSince(ids, since) }.onSuccess { _events.value = it }
+        _refreshing.value = false
     }
 
     fun updateSettings(block: (AppSettings) -> AppSettings) = viewModelScope.launch { store.update(block) }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +45,7 @@ fun FeedScreen(vm: AppViewModel, onOpenContact: (String) -> Unit, onAddMedia: ()
     val events by vm.events.collectAsStateWithLifecycle()
     val groups by vm.groups.collectAsStateWithLifecycle()
     val contacts by vm.contacts.collectAsStateWithLifecycle()
+    val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     LaunchedEffect(contacts.size) { vm.refreshEvents() }
 
     val changes = events.filter { it.kind == FeedEvent.KIND_CHANGE }
@@ -55,8 +57,9 @@ fun FeedScreen(vm: AppViewModel, onOpenContact: (String) -> Unit, onAddMedia: ()
             ExtendedFloatingActionButton(onClick = onAddMedia, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Mi semana") })
         },
     ) { pad ->
+        PullToRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refreshEvents() }, modifier = Modifier.padding(pad)) {
         LazyColumn(
-            Modifier.padding(pad), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
+            Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { Text("🍿 Esta semana en tu círculo", style = MaterialTheme.typography.titleMedium) }
@@ -70,6 +73,7 @@ fun FeedScreen(vm: AppViewModel, onOpenContact: (String) -> Unit, onAddMedia: ()
                 Text("Sin cambios en las últimas 3 semanas.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(changes, key = { it.ownerUid + it.id }) { e -> EventRow(e, byUid[e.ownerUid]) { onOpenContact(e.ownerUid) } }
+        }
         }
     }
 }

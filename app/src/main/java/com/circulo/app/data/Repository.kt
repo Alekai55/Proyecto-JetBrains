@@ -3,9 +3,11 @@ package com.circulo.app.data
 import com.circulo.app.util.Weeks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
@@ -45,6 +47,16 @@ class Repository(
 
     fun profileFlow(id: String): Flow<UserProfile?> =
         user(id).snapshots().map { it.toObject(UserProfile::class.java) }
+
+    /**
+     * Perfil del usuario con certeza: emite null mientras no se sepa (snapshot de caché sin documento,
+     * p. ej. primer arranque sin red) y Result.success(perfil o null) cuando el servidor lo confirma.
+     */
+    fun profileStateFlow(id: String): Flow<Result<UserProfile?>?> =
+        user(id).snapshots().map { s ->
+            if (!s.exists() && s.metadata.isFromCache) null
+            else Result.success(s.toObject(UserProfile::class.java))
+        }
 
     fun myProfileFlow(): Flow<UserProfile?> =
         authState.flatMapLatest { u -> if (u == null) flowOf(null) else profileFlow(u).catch { emit(null) } }
@@ -124,13 +136,35 @@ class Repository(
         else user(u).collection("contacts").snapshots().map { s -> s.documents.map { it.id } }.catch { emit(emptyList()) }
     }
 
-    /** Perfiles de mis contactos en tiempo real, ordenados por nombre. */
-    fun contactsFlow(): Flow<List<UserProfile>> = contactIdsFlow().flatMapLatest { ids ->
-        if (ids.isEmpty()) flowOf(emptyList())
-        else combine(ids.map { id -> profileFlow(id).catch { emit(null) } }) { arr ->
-            arr.filterNotNull().sortedBy { it.displayName.lowercase() }
+    /**
+     * Perfiles de mis contactos en tiempo real, ordenados por nombre.
+     * Mantiene un listener por contacto y solo añade/quita los que cambian
+     * (antes se recreaban todos y se releían todos los perfiles en cada alta/baja).
+     */
+    fun contactsFlow(): Flow<List<UserProfile>> = channelFlow {
+        val regs = HashMap<String, ListenerRegistration>()
+        val profiles = HashMap<String, UserProfile>()
+        var loaded = false
+        fun publish() { if (loaded) trySend(profiles.values.sortedBy { it.displayName.lowercase() }) }
+        try {
+            contactIdsFlow().collect { ids ->
+                val wanted = ids.toSet()
+                (regs.keys - wanted).forEach { id -> regs.remove(id)?.remove(); profiles.remove(id) }
+                (wanted - regs.keys).forEach { id ->
+                    regs[id] = user(id).addSnapshotListener { s, _ ->
+                        if (id !in regs) return@addSnapshotListener
+                        val p = s?.toObject(UserProfile::class.java)
+                        if (p != null) profiles[id] = p else profiles.remove(id)
+                        publish()
+                    }
+                }
+                loaded = true
+                publish()
+            }
+        } finally {
+            regs.values.forEach { it.remove() }
         }
-    }
+    }.flowOn(Dispatchers.Main) // listeners y estado en el hilo principal: sin carreras
 
     suspend fun contactIds(): List<String> =
         me().collection("contacts").get().await().documents.map { it.id }
