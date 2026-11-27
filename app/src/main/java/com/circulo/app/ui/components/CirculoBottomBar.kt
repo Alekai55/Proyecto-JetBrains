@@ -62,8 +62,11 @@ fun CirculoBottomBar(
     val haptics = LocalHapticFeedback.current
     val n = items.size
     val shape = RoundedCornerShape(percent = 50)
-    val pillBg = Color(0xFF1E1F23).copy(alpha = 0.94f)
-    val highlight = Color.White.copy(alpha = 0.11f)
+    // Colores derivados del tema activo (paleta, Material You, claro/oscuro)
+    val cs = MaterialTheme.colorScheme
+    val pillBg = lerp(cs.primary, Color(0xFF0B0E13), 0.80f).copy(alpha = 0.96f)
+    val highlight = cs.primary.copy(alpha = 0.35f)
+    val edge = cs.primary.copy(alpha = 0.30f)
     val currentSelect by rememberUpdatedState(onSelect)
     val currentSelected by rememberUpdatedState(selected)
     val hl by animateFloatAsState(selected.toFloat(), spring(dampingRatio = 0.75f, stiffness = 500f), label = "hl")
@@ -80,10 +83,10 @@ fun CirculoBottomBar(
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
                 .height(if (showLabels) 76.dp else 64.dp)
-                .shadow(18.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                .shadow(18.dp, shape, ambientColor = cs.primary, spotColor = cs.primary)
                 .clip(shape)
                 .background(pillBg)
-                .border(1.dp, Color.White.copy(alpha = 0.08f), shape)
+                .border(1.dp, edge, shape)
                 .drawBehind {
                     val inset = 6.dp.toPx()
                     val slot = size.width / n
@@ -130,7 +133,11 @@ private fun BarSlot(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val tint by animateColorAsState(if (selected) Color.White else Color(0xFF9A9BA0), label = "tint")
+    val cs = MaterialTheme.colorScheme
+    val tint by animateColorAsState(
+        if (selected) lerp(cs.primary, Color.White, 0.85f) else lerp(cs.primary, Color(0xFFB0B2B8), 0.75f),
+        label = "tint",
+    )
     val scale by animateFloatAsState(if (selected) 1.1f else 1f, spring(dampingRatio = 0.55f), label = "s")
     val iconSize = when {
         isCenter -> if (showLabel) 38.dp else 42.dp
