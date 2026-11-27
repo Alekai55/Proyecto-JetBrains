@@ -115,8 +115,8 @@ class UpdatesWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
 
         return runCatching {
             val ids = repo.contactIds()
-            val events = repo.eventsSince(ids, since)
-            val profiles = ids.mapNotNull { runCatching { repo.getProfile(it) }.getOrNull() }
+            val events = repo.eventsSince(since)
+            val profiles = repo.contactProfiles(ids)
             val ctx = applicationContext
 
             if (s.notifyChanges) {
@@ -179,7 +179,7 @@ class WeeklyReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWo
         val repo = ServiceLocator.repo
         val uid = repo.uid ?: return Result.success()
         if (!ServiceLocator.settings.settings.first().weeklyReminder) return Result.success()
-        val me = runCatching { repo.getProfile(uid) }.getOrNull()
+        val me = runCatching { repo.myFullProfile() }.getOrNull()
         if (me?.mediaWeek == Weeks.current() && me.weeklyMedia.isNotEmpty()) return Result.success()
         Notifier.show(
             applicationContext, 2001, Notifier.CH_WEEKLY,

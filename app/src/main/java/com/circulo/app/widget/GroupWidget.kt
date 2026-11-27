@@ -50,9 +50,8 @@ class GroupWidget : GlanceAppWidget() {
         val group: ContactGroup? = if (repo.uid == null) null else runCatching {
             (groupId?.let { repo.group(it) }) ?: repo.groups().minByOrNull { it.name }
         }.getOrNull()
-        val members = group?.memberIds.orEmpty().mapNotNull { uid ->
-            runCatching { repo.getProfile(uid) }.getOrNull()
-        }.sortedBy { it.displayName.lowercase() }.map { Member(it, Images.decode(it.photo)?.let(::circle)) }
+        val members = runCatching { repo.contactProfiles(group?.memberIds.orEmpty()) }.getOrDefault(emptyList())
+            .sortedBy { it.displayName.lowercase() }.map { Member(it, Images.decode(it.photo)?.let(::circle)) }
 
         provideContent {
             GlanceTheme { Content(group, members) }

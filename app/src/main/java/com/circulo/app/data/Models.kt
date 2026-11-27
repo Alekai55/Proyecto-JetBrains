@@ -1,6 +1,7 @@
 package com.circulo.app.data
 
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.IgnoreExtraProperties
 
 /** Tipos de contenido semanal. */
 enum class MediaType(val label: String, val verb: String, val emoji: String) {
@@ -43,6 +44,7 @@ data class Pet(
 )
 
 /** Perfil que cada usuario mantiene actualizado y comparte con sus contactos. */
+@IgnoreExtraProperties
 data class UserProfile(
     @DocumentId val uid: String = "",
     val firstName: String = "",
@@ -80,6 +82,8 @@ data class ContactGroup(
     val name: String = "",
     val emoji: String = "👥",
     val memberIds: List<String> = emptyList(),
+    /** Categorías que ven los miembros. Por defecto todas (los grupos antiguos lo veían todo). */
+    val categories: List<String> = Category.ALL_IDS,
 )
 
 /** Evento publicado por un usuario para que lo lean sus contactos. */
@@ -92,6 +96,10 @@ data class FeedEvent(
     val mediaTitle: String = "",
     val mediaType: String = "",
     val at: Long = 0,
+    /** Categoría del dato que cambió ("" = básico, lo ven todos los contactos). */
+    val category: String = "",
+    /** Quién puede leer el evento (calculado con la privacidad del dueño). */
+    val readers: List<String> = emptyList(),
 ) {
     companion object {
         const val KIND_CHANGE = "change"

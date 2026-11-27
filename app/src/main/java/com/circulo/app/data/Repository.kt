@@ -2,6 +2,7 @@ package com.circulo.app.data
 
 import com.circulo.app.util.Weeks
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
@@ -15,10 +16,13 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * Acceso a Firebase. Estructura de Firestore:
- *  users/{uid}                     perfil
+ *  users/{uid}                     perfil básico (nombre, alias, foto, estado): lo ven todos los contactos
+ *  users/{uid}/private/full        perfil completo (solo el dueño)
+ *  users/{uid}/private/privacy     ajustes de privacidad (solo el dueño)
+ *  users/{uid}/fields/{categoría}  datos de una categoría + readers (quién puede leerlos)
  *  users/{uid}/contacts/{otherUid} relación aceptada (bidireccional)
  *  users/{uid}/groups/{id}         grupos privados
- *  users/{uid}/events/{id}         novedades que leen los contactos
+ *  users/{uid}/events/{id}         novedades (+ categoría y readers)
  *  codes/{code}                    código para agregar -> uid
  *  requests/{from_to}              solicitudes pendientes
  */
@@ -58,8 +62,71 @@ class Repository(
             else Result.success(s.toObject(UserProfile::class.java))
         }
 
-    fun myProfileFlow(): Flow<UserProfile?> =
-        authState.flatMapLatest { u -> if (u == null) flowOf(null) else profileFlow(u).catch { emit(null) } }
+    private fun privateDoc(id: String, name: String) = user(id).collection("private").document(name)
+
+    /** Mi perfil completo (users/{uid}/private/full). Si aún no existe (datos antiguos), el documento base. */
+    fun myProfileFlow(): Flow<UserProfile?> = authState.flatMapLatest { u ->
+        if (u == null) flowOf(null)
+        else combine(
+            privateDoc(u, "full").snapshots().map { it.toObject(UserProfile::class.java) }.catch { emit(null) },
+            profileFlow(u).catch { emit(null) },
+        ) { full, base -> full ?: base }
+    }
+
+    suspend fun myFullProfile(): UserProfile? {
+        val u = uid ?: return null
+        return privateDoc(u, "full").get().await().toObject(UserProfile::class.java) ?: getProfile(u)
+    }
+
+    // ---------- Privacidad ----------
+
+    fun privacyFlow(): Flow<PrivacySettings> = authState.flatMapLatest { u ->
+        if (u == null) flowOf(PrivacySettings())
+        else privateDoc(u, "privacy").snapshots()
+            .map { it.toObject(PrivacySettings::class.java) ?: PrivacySettings() }
+            .catch { emit(PrivacySettings()) }
+    }
+
+    suspend fun privacy(): PrivacySettings =
+        privateDoc(requireNotNull(uid), "privacy").get().await().toObject(PrivacySettings::class.java) ?: PrivacySettings()
+
+    suspend fun savePrivacy(p: PrivacySettings) { privateDoc(requireNotNull(uid), "privacy").set(p).await() }
+
+    /**
+     * Publica cada categoría en users/{uid}/fields/{cat} con sus lectores.
+     * Solo escribe las que cambian (firma de datos + lectores), así que es barato llamarlo a menudo.
+     * Migra perfiles antiguos (todo en users/{uid}) al formato nuevo.
+     */
+    suspend fun syncShared() {
+        val myUid = uid ?: return
+        val fullRef = privateDoc(myUid, "full")
+        var full = fullRef.get().await().toObject(UserProfile::class.java)
+        var migrate = false
+        if (full == null) {
+            full = getProfile(myUid) ?: return
+            if (full.firstName.isBlank()) return
+            fullRef.set(full).await()
+            migrate = true
+        }
+        val readers = PrivacyResolver.readers(contactIds(), groups(), privacy())
+        val existing = user(myUid).collection("fields").get().await().documents.associateBy { it.id }
+        val batch = db.batch()
+        var writes = 0
+        Category.entries.forEach { c ->
+            val data = c.project(full)
+            val r = readers.getValue(c)
+            val sig = (data.toString() + "|" + r.joinToString(",")).hashCode().toString()
+            if (existing[c.id]?.getString("sig") != sig) {
+                batch.set(
+                    user(myUid).collection("fields").document(c.id),
+                    data + mapOf("readers" to r, "ownerUid" to myUid, "sig" to sig),
+                )
+                writes++
+            }
+        }
+        if (migrate) { batch.set(user(myUid), full.basicOnly()); writes++ }
+        if (writes > 0) batch.commit().await()
+    }
 
     suspend fun getProfile(id: String, fromCache: Boolean = false): UserProfile? =
         user(id).get(if (fromCache) Source.CACHE else Source.DEFAULT).await().toObject(UserProfile::class.java)
@@ -67,41 +134,56 @@ class Repository(
     /** Guarda el perfil y genera eventos de los cambios importantes para los contactos. */
     suspend fun saveProfile(new: UserProfile, mediaEdited: Boolean = false) {
         val myUid = requireNotNull(uid)
-        val old = runCatching { getProfile(myUid) }.getOrNull()
+        val old = runCatching { myFullProfile() }.getOrNull()
         val code = old?.shareCode?.takeIf { it.isNotBlank() } ?: reserveShareCode(myUid)
         val toSave = new.copy(
             uid = myUid, shareCode = code, updatedAt = System.currentTimeMillis(),
             mediaWeek = if (mediaEdited) Weeks.current() else (old?.mediaWeek ?: ""),
             weeklyMedia = if (mediaEdited) new.weeklyMedia else (old?.weeklyMedia ?: emptyList()),
         )
+        val ids = runCatching { contactIds() }.getOrDefault(emptyList())
+        val readers = PrivacyResolver.readers(
+            ids,
+            runCatching { groups() }.getOrDefault(emptyList()),
+            runCatching { privacy() }.getOrDefault(PrivacySettings()),
+        )
         val batch = db.batch()
-        batch.set(user(myUid), toSave)
-        diffEvents(old, toSave).forEach { batch.set(user(myUid).collection("events").document(), it) }
+        batch.set(privateDoc(myUid, "full"), toSave)
+        batch.set(user(myUid), toSave.basicOnly())
+        diffEvents(old, toSave).forEach { e ->
+            // Cada novedad solo la leen quienes pueden ver esa categoría (básico = todos)
+            val r = Category.of(e.category)?.let { readers.getValue(it) } ?: ids.sorted()
+            if (r.isNotEmpty()) batch.set(user(myUid).collection("events").document(), e.copy(readers = r))
+        }
         batch.commit().await()
+        syncShared()
     }
 
     private fun diffEvents(old: UserProfile?, new: UserProfile): List<FeedEvent> {
         val now = System.currentTimeMillis()
         val n = new.displayName
         val out = mutableListOf<FeedEvent>()
-        fun change(text: String) {
-            out += FeedEvent(ownerUid = new.uid, ownerName = n, kind = FeedEvent.KIND_CHANGE, text = text, at = now)
+        fun change(text: String, cat: Category?) {
+            out += FeedEvent(
+                ownerUid = new.uid, ownerName = n, kind = FeedEvent.KIND_CHANGE, text = text, at = now,
+                category = cat?.id ?: "",
+            )
         }
 
         if (old != null && old.firstName.isNotBlank()) {
-            if (old.phone != new.phone && new.phone.isNotBlank()) change("$n ha cambiado de número de teléfono 📱")
-            if (old.homeAddress != new.homeAddress && new.homeAddress.isNotBlank()) change("$n se ha mudado 🏠")
-            if (old.job != new.job && new.job.isNotBlank()) change("$n ahora trabaja como ${new.job} 💼")
-            if (old.workAddress != new.workAddress && new.workAddress.isNotBlank()) change("$n ha cambiado de lugar de trabajo")
+            if (old.phone != new.phone && new.phone.isNotBlank()) change("$n ha cambiado de número de teléfono 📱", Category.CONTACT)
+            if (old.homeAddress != new.homeAddress && new.homeAddress.isNotBlank()) change("$n se ha mudado 🏠", Category.HOME)
+            if (old.job != new.job && new.job.isNotBlank()) change("$n ahora trabaja como ${new.job} 💼", Category.WORK)
+            if (old.workAddress != new.workAddress && new.workAddress.isNotBlank()) change("$n ha cambiado de lugar de trabajo", Category.WORK)
             if (old.relationship != new.relationship || old.partnerName != new.partnerName) {
-                if (new.partnerName.isNotBlank()) change("$n ahora está con ${new.partnerName} ❤️")
-                else if (new.relationshipEnum != Relationship.NO_DICE) change("$n ha actualizado su situación sentimental")
+                if (new.partnerName.isNotBlank()) change("$n ahora está con ${new.partnerName} ❤️", Category.PARTNER)
+                else if (new.relationshipEnum != Relationship.NO_DICE) change("$n ha actualizado su situación sentimental", Category.PARTNER)
             }
             val oldPets = old.pets.map { it.name.lowercase() }.toSet()
             new.pets.filter { it.name.isNotBlank() && it.name.lowercase() !in oldPets }
-                .forEach { change("$n tiene una nueva mascota: ${it.name} 🐾") }
-            if (old.status != new.status && new.status.isNotBlank()) change("$n: \"${new.status}\"")
-            if (old.birthday.isBlank() && new.birthday.isNotBlank()) change("$n ha añadido su cumpleaños 🎂")
+                .forEach { change("$n tiene una nueva mascota: ${it.name} 🐾", Category.PETS) }
+            if (old.status != new.status && new.status.isNotBlank()) change("$n: \"${new.status}\"", null)
+            if (old.birthday.isBlank() && new.birthday.isNotBlank()) change("$n ha añadido su cumpleaños 🎂", Category.BIRTHDAY)
         }
 
         // Contenido nuevo de esta semana (también en el primer guardado)
@@ -110,7 +192,7 @@ class Repository(
             out += FeedEvent(
                 ownerUid = new.uid, ownerName = n, kind = FeedEvent.KIND_MEDIA,
                 text = "$n ${m.mediaType.verb} ${m.title.trim()} esta semana ${m.mediaType.emoji}",
-                mediaTitle = m.title.trim(), mediaType = m.type, at = now,
+                mediaTitle = m.title.trim(), mediaType = m.type, at = now, category = Category.TASTES.id,
             )
         }
         return out
@@ -136,35 +218,73 @@ class Repository(
         else user(u).collection("contacts").snapshots().map { s -> s.documents.map { it.id } }.catch { emit(emptyList()) }
     }
 
+    /** Documentos de categorías que otros comparten conmigo (una sola consulta para todos). */
+    private fun sharedWithMe(me: String) = db.collectionGroup("fields").whereArrayContains("readers", me)
+
+    private fun ownerOf(d: DocumentSnapshot) = d.reference.parent.parent?.id
+
+    private fun groupShared(docs: List<DocumentSnapshot>, only: Collection<String>? = null): Map<String, Map<Category, UserProfile>> =
+        docs.mapNotNull { d ->
+            val owner = ownerOf(d)?.takeIf { only == null || it in only } ?: return@mapNotNull null
+            val c = Category.of(d.id) ?: return@mapNotNull null
+            val part = d.toObject(UserProfile::class.java) ?: return@mapNotNull null
+            Triple(owner, c, part)
+        }.groupBy({ it.first }) { it.second to it.third }.mapValues { it.value.toMap() }
+
+    private fun mergeShared(base: UserProfile, parts: Map<Category, UserProfile>?) =
+        parts.orEmpty().entries.fold(base) { acc, (c, part) -> c.merge(acc, part) }
+
     /**
-     * Perfiles de mis contactos en tiempo real, ordenados por nombre.
-     * Mantiene un listener por contacto y solo añade/quita los que cambian
-     * (antes se recreaban todos y se releían todos los perfiles en cada alta/baja).
+     * Perfiles de mis contactos en tiempo real (lo básico + las categorías que me permiten ver),
+     * ordenados por nombre. Un listener por perfil base (gestionados de forma incremental)
+     * y un único listener para todas las categorías compartidas conmigo.
      */
-    fun contactsFlow(): Flow<List<UserProfile>> = channelFlow {
-        val regs = HashMap<String, ListenerRegistration>()
-        val profiles = HashMap<String, UserProfile>()
-        var loaded = false
-        fun publish() { if (loaded) trySend(profiles.values.sortedBy { it.displayName.lowercase() }) }
-        try {
-            contactIdsFlow().collect { ids ->
-                val wanted = ids.toSet()
-                (regs.keys - wanted).forEach { id -> regs.remove(id)?.remove(); profiles.remove(id) }
-                (wanted - regs.keys).forEach { id ->
-                    regs[id] = user(id).addSnapshotListener { s, _ ->
-                        if (id !in regs) return@addSnapshotListener
-                        val p = s?.toObject(UserProfile::class.java)
-                        if (p != null) profiles[id] = p else profiles.remove(id)
-                        publish()
-                    }
-                }
-                loaded = true
+    fun contactsFlow(): Flow<List<UserProfile>> = authState.flatMapLatest { me ->
+        if (me == null) flowOf(emptyList()) else channelFlow {
+            val regs = HashMap<String, ListenerRegistration>()
+            val bases = HashMap<String, UserProfile>()
+            var shared: Map<String, Map<Category, UserProfile>> = emptyMap()
+            var loaded = false
+            fun publish() {
+                if (loaded) trySend(
+                    bases.values.map { mergeShared(it, shared[it.uid]) }.sortedBy { it.displayName.lowercase() },
+                )
+            }
+            val sharedReg = sharedWithMe(me).addSnapshotListener { snap, _ ->
+                snap ?: return@addSnapshotListener
+                shared = groupShared(snap.documents)
                 publish()
             }
-        } finally {
-            regs.values.forEach { it.remove() }
-        }
-    }.flowOn(Dispatchers.Main) // listeners y estado en el hilo principal: sin carreras
+            try {
+                contactIdsFlow().collect { ids ->
+                    val wanted = ids.toSet()
+                    (regs.keys - wanted).forEach { id -> regs.remove(id)?.remove(); bases.remove(id) }
+                    (wanted - regs.keys).forEach { id ->
+                        regs[id] = user(id).addSnapshotListener { snap, _ ->
+                            if (id !in regs) return@addSnapshotListener
+                            val p = snap?.toObject(UserProfile::class.java)
+                            if (p != null) bases[id] = p else bases.remove(id)
+                            publish()
+                        }
+                    }
+                    loaded = true
+                    publish()
+                }
+            } finally {
+                sharedReg.remove()
+                regs.values.forEach { it.remove() }
+            }
+        }.flowOn(Dispatchers.Main) // listeners y estado en el hilo principal: sin carreras
+    }
+
+    /** Lectura puntual de perfiles de contactos con lo que me comparten (widget y notificaciones). */
+    suspend fun contactProfiles(ids: Collection<String>): List<UserProfile> {
+        val me = uid ?: return emptyList()
+        if (ids.isEmpty()) return emptyList()
+        val docs = runCatching { sharedWithMe(me).get().await().documents }.getOrDefault(emptyList())
+        val shared = groupShared(docs, ids)
+        return ids.mapNotNull { id -> runCatching { getProfile(id) }.getOrNull()?.let { mergeShared(it, shared[id]) } }
+    }
 
     suspend fun contactIds(): List<String> =
         me().collection("contacts").get().await().documents.map { it.id }
@@ -243,12 +363,14 @@ class Repository(
 
     // ---------- Novedades ----------
 
-    suspend fun eventsSince(contactIds: List<String>, since: Long): List<FeedEvent> =
-        contactIds.flatMap { id ->
-            runCatching {
-                user(id).collection("events").whereGreaterThan("at", since)
-                    .orderBy("at", Query.Direction.DESCENDING).limit(30).get().await()
-                    .toObjects(FeedEvent::class.java)
-            }.getOrDefault(emptyList())
-        }.sortedByDescending { it.at }
+    /** Novedades que mis contactos me dejan ver (una sola consulta para todos). */
+    suspend fun eventsSince(since: Long): List<FeedEvent> {
+        val me = uid ?: return emptyList()
+        return db.collectionGroup("events")
+            .whereArrayContains("readers", me)
+            .whereGreaterThan("at", since)
+            .orderBy("at", Query.Direction.DESCENDING)
+            .limit(150).get().await()
+            .toObjects(FeedEvent::class.java)
+    }
 }

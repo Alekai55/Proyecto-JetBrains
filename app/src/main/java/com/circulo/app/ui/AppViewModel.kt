@@ -48,6 +48,18 @@ class AppViewModel : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AuthState.Loading)
 
     val contacts = repo.contactsFlow().state(emptyList())
+    val privacy = repo.privacyFlow().state(PrivacySettings())
+
+    init {
+        // Recalcula y publica quién ve cada categoría cuando cambian contactos, círculos o privacidad
+        // (también cubre cuando otra persona acepta mi solicitud). Solo escribe lo que cambia.
+        viewModelScope.launch {
+            authState.filter { it == AuthState.Ready }.take(1).collect()
+            combine(repo.contactIdsFlow(), repo.groupsFlow(), repo.privacyFlow()) { a, b, c -> Triple(a, b, c) }
+                .debounce(1_500)
+                .collectLatest { runCatching { repo.syncShared() } }
+        }
+    }
     val groups = repo.groupsFlow().state(emptyList())
     val requests = repo.incomingRequestsFlow().state(emptyList())
 
@@ -155,9 +167,18 @@ class AppViewModel : ViewModel() {
         _refreshing.value = true
         val since = System.currentTimeMillis() - 21L * 86_400_000
         // IDs desde Firestore (no depende de que la lista de contactos ya esté cargada)
-        val ids = runCatching { repo.contactIds() }.getOrElse { contacts.value.map { it.uid } }
-        runCatching { repo.eventsSince(ids, since) }.onSuccess { _events.value = it }
+        runCatching { repo.eventsSince(since) }.onSuccess { _events.value = it }
         _refreshing.value = false
+    }
+
+    // ---- Privacidad ----
+    fun setDefaultCategories(cats: Set<Category>) = run {
+        repo.savePrivacy(privacy.value.copy(defaultCategories = cats.map { it.id })); null
+    }
+
+    /** value: true permitir, false denegar, null heredar de sus círculos. */
+    fun setOverride(contact: String, c: Category, value: Boolean?) = run {
+        repo.savePrivacy(privacy.value.withOverride(contact, c, value)); null
     }
 
     fun updateSettings(block: (AppSettings) -> AppSettings) = viewModelScope.launch { store.update(block) }
