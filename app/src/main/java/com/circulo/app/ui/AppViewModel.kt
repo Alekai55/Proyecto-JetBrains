@@ -1,0 +1,147 @@
+package com.circulo.app.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.circulo.app.data.*
+import com.circulo.app.util.Weeks
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import androidx.glance.appwidget.updateAll
+
+/** Media agregada de varios contactos: "Ana, Luis y Marta han visto Dexter". */
+data class MediaTrend(val title: String, val type: MediaType, val people: List<UserProfile>, val avgRating: Float)
+
+sealed interface AuthState {
+    data object Loading : AuthState
+    data object SignedOut : AuthState
+    data object NeedsProfile : AuthState
+    data object Ready : AuthState
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AppViewModel : ViewModel() {
+    private val repo = ServiceLocator.repo
+    private val store = ServiceLocator.settings
+
+    private fun <T> Flow<T>.state(initial: T) = stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
+
+    val settings = store.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
+    val myProfile = repo.myProfileFlow().state(null)
+
+    val authState: StateFlow<AuthState> = repo.authState.flatMapLatest { uid ->
+        if (uid == null) flowOf(AuthState.SignedOut)
+        else repo.profileFlow(uid)
+            .map { p -> if (p == null || p.firstName.isBlank()) AuthState.NeedsProfile else AuthState.Ready }
+            .catch { emit(AuthState.NeedsProfile) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AuthState.Loading)
+
+    val contacts = repo.contactsFlow().state(emptyList())
+    val groups = repo.groupsFlow().state(emptyList())
+    val requests = repo.incomingRequestsFlow().state(emptyList())
+
+    /** Lo que mis contactos han visto/jugado/leído esta semana, agrupado por título. */
+    val trends: StateFlow<List<MediaTrend>> = contacts.map { list ->
+        val week = Weeks.current()
+        list.filter { it.mediaWeek == week }
+            .flatMap { p -> p.weeklyMedia.filter { it.title.isNotBlank() }.map { p to it } }
+            .groupBy { it.second.key }
+            .map { (_, pairs) ->
+                val rated = pairs.map { it.second.rating }.filter { it > 0 }
+                MediaTrend(
+                    title = pairs.first().second.title.trim(),
+                    type = pairs.first().second.mediaType,
+                    people = pairs.map { it.first }.distinctBy { it.uid },
+                    avgRating = if (rated.isEmpty()) 0f else rated.average().toFloat(),
+                )
+            }
+            .sortedWith(compareByDescending<MediaTrend> { it.people.size }.thenByDescending { it.avgRating })
+    }.state(emptyList())
+
+    private val _events = MutableStateFlow<List<FeedEvent>>(emptyList())
+    val events = _events.asStateFlow()
+
+    private val _messages = Channel<String>(Channel.BUFFERED)
+    val messages = _messages.receiveAsFlow()
+
+    private val _busy = MutableStateFlow(false)
+    val busy = _busy.asStateFlow()
+
+    fun toast(msg: String) { _messages.trySend(msg) }
+
+    private fun run(success: String? = null, block: suspend () -> String?) {
+        viewModelScope.launch {
+            _busy.value = true
+            runCatching { block() }
+                .onSuccess { r -> (r ?: success)?.let(_messages::trySend) }
+                .onFailure { _messages.trySend(friendlyError(it)) }
+            _busy.value = false
+        }
+    }
+
+    private fun friendlyError(t: Throwable): String {
+        val m = t.message.orEmpty()
+        return when {
+            "CONFIGURATION_NOT_FOUND" in m -> "Firebase Authentication no está activado en el proyecto"
+            t is com.google.firebase.auth.FirebaseAuthUserCollisionException -> "Ya existe una cuenta con ese correo"
+            t is com.google.firebase.auth.FirebaseAuthWeakPasswordException -> "La contraseña es demasiado débil"
+            t is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException -> "Correo o contraseña incorrectos"
+            t is com.google.firebase.auth.FirebaseAuthInvalidUserException -> "No existe ninguna cuenta con ese correo"
+            t is com.google.firebase.FirebaseNetworkException -> "Sin conexión a internet"
+            "PERMISSION_DENIED" in m -> "Permiso denegado: revisa las reglas de Firestore"
+            "NOT_FOUND" in m && "database" in m.lowercase() -> "No existe la base de datos Firestore"
+            else -> m.ifBlank { "Algo ha fallado" }
+        }
+    }
+
+    // ---- Auth ----
+    fun signIn(email: String, pass: String) = run { repo.signIn(email, pass); null }
+    fun signUp(email: String, pass: String) = run { repo.signUp(email, pass); null }
+    fun resetPassword(email: String) = run("Te hemos enviado un correo para cambiar la contraseña") { repo.resetPassword(email); null }
+    fun signOut() = repo.signOut()
+
+    // ---- Perfil ----
+    fun saveProfile(p: UserProfile, onDone: () -> Unit = {}) = run("Perfil actualizado ✅") {
+        repo.saveProfile(p); onDone(); null
+    }
+
+    fun saveWeeklyMedia(items: List<com.circulo.app.data.MediaItem>, onDone: () -> Unit = {}) =
+        run("¡Compartido con tus contactos! 🍿") {
+            val me = myProfile.value ?: error("Perfil no cargado")
+            repo.saveProfile(me.copy(weeklyMedia = items.filter { it.title.isNotBlank() }), mediaEdited = true)
+            onDone(); null
+        }
+
+    // ---- Contactos ----
+    fun sendRequest(code: String) = run { repo.sendRequest(code, myProfile.value?.displayName ?: "") }
+    fun accept(r: ContactRequest) = run("¡Contacto añadido!") { repo.accept(r); null }
+    fun reject(r: ContactRequest) = run { repo.reject(r); null }
+    fun removeContact(uid: String) = run("Contacto eliminado") {
+        repo.removeContact(uid)
+        groups.value.filter { uid in it.memberIds }.forEach { repo.saveGroup(it.copy(memberIds = it.memberIds - uid)) }
+        null
+    }
+
+    // ---- Grupos ----
+    private suspend fun refreshWidgets() = runCatching {
+        com.circulo.app.widget.GroupWidget().updateAll(ServiceLocator.appContext)
+    }
+
+    fun saveGroup(g: ContactGroup) = run("Grupo guardado") { repo.saveGroup(g); refreshWidgets(); null }
+    fun deleteGroup(id: String) = run("Grupo eliminado") { repo.deleteGroup(id); refreshWidgets(); null }
+    fun toggleMember(groupId: String, uid: String) = run {
+        val g = groups.value.firstOrNull { it.id == groupId } ?: return@run null
+        repo.saveGroup(g.copy(memberIds = if (uid in g.memberIds) g.memberIds - uid else g.memberIds + uid))
+        refreshWidgets(); null
+    }
+
+    // ---- Novedades ----
+    fun refreshEvents() = viewModelScope.launch {
+        val since = System.currentTimeMillis() - 21L * 86_400_000
+        _events.value = runCatching { repo.eventsSince(contacts.value.map { it.uid }, since) }.getOrDefault(emptyList())
+    }
+
+    fun updateSettings(block: (AppSettings) -> AppSettings) = viewModelScope.launch { store.update(block) }
+}
