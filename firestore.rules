@@ -1,0 +1,55 @@
+rules_version = '2';
+// Reglas de Círculo: cada perfil solo lo leen su dueño y sus contactos aceptados.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function isContactOf(uid) {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(uid)/contacts/$(request.auth.uid));
+    }
+
+    match /users/{uid} {
+      allow read: if isMe(uid) || isContactOf(uid);
+      allow write: if isMe(uid) && request.resource.size() < 900000;
+
+      // Contactos: relación bidireccional
+      match /contacts/{other} {
+        allow read: if isMe(uid);
+        // Yo me añado / tú me aceptas (debe existir la solicitud uid -> yo)
+        allow create: if isMe(uid)
+          || (isMe(other) && exists(/databases/$(database)/documents/requests/$(uid + '_' + other)));
+        // Cualquiera de los dos puede romper la relación
+        allow delete: if isMe(uid) || isMe(other);
+      }
+
+      // Grupos privados
+      match /groups/{gid} {
+        allow read, write: if isMe(uid);
+      }
+
+      // Novedades: las escribe el dueño, las leen sus contactos
+      match /events/{eid} {
+        allow read: if isMe(uid) || isContactOf(uid);
+        allow create: if isMe(uid) && request.resource.data.ownerUid == uid;
+        allow delete: if isMe(uid);
+      }
+    }
+
+    // Código de 6 letras -> uid
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    // Solicitudes de contacto
+    match /requests/{rid} {
+      allow get: if signedIn() && (rid.matches(request.auth.uid + '_.*') || rid.matches('.*_' + request.auth.uid));
+      allow list: if signedIn() && resource.data.toUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.fromUid == request.auth.uid
+        && rid == request.auth.uid + '_' + request.resource.data.toUid;
+      allow delete: if signedIn() && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+    }
+  }
+}
