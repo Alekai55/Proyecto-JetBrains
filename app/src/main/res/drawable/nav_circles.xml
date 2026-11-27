@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="68" android:viewportHeight="68">
+    <group android:translateX="-20" android:translateY="-20">
+    <!-- Círculos sociales: anillos exteriores (más lejanos = más tenues) -->
+    <path android:strokeColor="#FFFFFF" android:strokeAlpha="0.45" android:strokeWidth="4"
+        android:fillColor="#00000000"
+        android:pathData="M54,54m-31,0a31,31 0,1 1,62 0a31,31 0,1 1,-62 0" />
+    <path android:strokeColor="#FFFFFF" android:strokeAlpha="0.75" android:strokeWidth="4"
+        android:fillColor="#00000000"
+        android:pathData="M54,54m-25,0a25,25 0,1 1,50 0a25,25 0,1 1,-50 0" />
+    <!-- Núcleo: disco con la persona recortada (evenOdd → funciona también en monocromo) -->
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M54,54m-19,0a19,19 0,1 1,38 0a19,19 0,1 1,-38 0Z
+            M54,48m-6.5,0a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0Z
+            M43,68Q43,58 54,58Q65,58 65,68Z" />
+    </group>
+</vector>

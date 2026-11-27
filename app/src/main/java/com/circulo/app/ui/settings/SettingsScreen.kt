@@ -80,6 +80,10 @@ fun SettingsScreen(vm: AppViewModel) {
                 }
             }
 
+            SectionCard("Barra inferior") {
+                Toggle("Mostrar nombres", "Texto bajo los iconos de la barra", s.showNavLabels) { v -> vm.updateSettings { it.copy(showNavLabels = v) } }
+            }
+
             SectionCard("Notificaciones") {
                 Toggle("Cambios importantes", "Mudanzas, trabajo, pareja, teléfono…", s.notifyChanges) { v -> vm.updateSettings { it.copy(notifyChanges = v) } }
                 Toggle("Recomendaciones", "Lo que ve y juega tu círculo", s.notifyMedia) { v -> vm.updateSettings { it.copy(notifyMedia = v) } }

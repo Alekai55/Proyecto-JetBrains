@@ -3,7 +3,13 @@ package com.circulo.app.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.annotation.DrawableRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,7 +36,6 @@ import com.circulo.app.ui.profile.EditProfileScreen
 import com.circulo.app.ui.profile.MyProfileScreen
 import com.circulo.app.ui.settings.SettingsScreen
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 
 object Routes {
@@ -43,12 +48,12 @@ object Routes {
 }
 
 // Orden = orden en la barra (izq → der). CIRCLES es el botón central.
-private enum class Tab(val label: String, @DrawableRes val icon: Int, @DrawableRes val selected: Int) {
-    FEED("Novedades", R.drawable.nav_feed, R.drawable.nav_feed_sel),
-    CONTACTS("Contactos", R.drawable.nav_contacts, R.drawable.nav_contacts_sel),
-    CIRCLES("Mis Círculos", R.drawable.ic_launcher_monochrome, R.drawable.ic_launcher_monochrome),
-    ME("Yo", R.drawable.nav_me, R.drawable.nav_me_sel),
-    SETTINGS("Ajustes", R.drawable.nav_settings, R.drawable.nav_settings_sel),
+private enum class Tab(val label: String, val icon: @Composable () -> Painter, val selected: @Composable () -> Painter) {
+    FEED("Novedades", { rememberVectorPainter(Icons.Outlined.AutoAwesome) }, { rememberVectorPainter(Icons.Filled.AutoAwesome) }),
+    CONTACTS("Contactos", { painterResource(R.drawable.nav_contacts) }, { painterResource(R.drawable.nav_contacts_sel) }),
+    CIRCLES("Mis Círculos", { painterResource(R.drawable.nav_circles) }, { painterResource(R.drawable.nav_circles) }),
+    ME("Yo", { painterResource(R.drawable.nav_me) }, { painterResource(R.drawable.nav_me_sel) }),
+    SETTINGS("Ajustes", { rememberVectorPainter(Icons.Outlined.Settings) }, { rememberVectorPainter(Icons.Filled.Settings) }),
 }
 
 @Composable
@@ -89,23 +94,19 @@ private fun MainNav(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -
             val reqs by vm.requests.collectAsStateWithLifecycle()
             Scaffold(
                 bottomBar = {
+                    val settings by vm.settings.collectAsStateWithLifecycle()
                     CirculoBottomBar(
                         items = Tab.entries.map {
                             BarItem(
-                                it.label, painterResource(it.icon), painterResource(it.selected),
+                                it.label, it.icon(), it.selected(),
                                 badge = if (it == Tab.CONTACTS) reqs.size else 0,
                             )
                         },
-                        position = pager.currentPage + pager.currentPageOffsetFraction,
-                        onSelect = { scope.launch { pager.animateScrollToPage(it) } },
-                        // Deslizar el dedo por la barra arrastra las páginas en vivo
-                        onScrub = { p ->
-                            val page = p.roundToInt()
-                            scope.launch { pager.scrollToPage(page, p - page) }
-                        },
-                        onScrubEnd = { scope.launch { pager.animateScrollToPage(pager.currentPage) } },
+                        selected = pager.targetPage,
+                        // Salto directo (sin pasar por las páginas intermedias)
+                        onSelect = { scope.launch { pager.scrollToPage(it) } },
                         centerIndex = Tab.CIRCLES.ordinal,
-                        centerPainter = painterResource(R.drawable.ic_launcher_monochrome),
+                        showLabels = settings.showNavLabels,
                     )
                 },
             ) { pad ->

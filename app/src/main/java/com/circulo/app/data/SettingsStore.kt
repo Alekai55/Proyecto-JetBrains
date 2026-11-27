@@ -18,6 +18,7 @@ data class AppSettings(
     val notifyMedia: Boolean = true,
     val notifyBirthdays: Boolean = true,
     val weeklyReminder: Boolean = true,
+    val showNavLabels: Boolean = true,
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -32,6 +33,7 @@ class SettingsStore(private val context: Context) {
         val nMedia = booleanPreferencesKey("n_media")
         val nBirth = booleanPreferencesKey("n_birth")
         val weekly = booleanPreferencesKey("weekly")
+        val navLabels = booleanPreferencesKey("nav_labels")
         val lastCheck = longPreferencesKey("last_check")
         val lastBirthdayDay = stringPreferencesKey("last_bday_day")
     }
@@ -46,6 +48,7 @@ class SettingsStore(private val context: Context) {
             notifyMedia = p[K.nMedia] ?: true,
             notifyBirthdays = p[K.nBirth] ?: true,
             weeklyReminder = p[K.weekly] ?: true,
+            showNavLabels = p[K.navLabels] ?: true,
         )
     }
 
@@ -60,6 +63,7 @@ class SettingsStore(private val context: Context) {
             p[K.nMedia] = new.notifyMedia
             p[K.nBirth] = new.notifyBirthdays
             p[K.weekly] = new.weeklyReminder
+            p[K.navLabels] = new.showNavLabels
         }
     }
 
