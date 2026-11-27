@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Círculo</string>
+    <string name="widget_name">Grupo de Círculo</string>
+    <string name="widget_desc">Llama rápido a la gente de uno de tus grupos</string>
+</resources>
