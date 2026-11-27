@@ -24,7 +24,7 @@ import com.circulo.app.util.Weeks
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyProfileScreen(vm: AppViewModel, onEdit: () -> Unit, onSettings: () -> Unit, onWeekly: () -> Unit) {
+fun MyProfileScreen(vm: AppViewModel, onEdit: () -> Unit, onWeekly: () -> Unit) {
     val me by vm.myProfile.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
@@ -36,7 +36,6 @@ fun MyProfileScreen(vm: AppViewModel, onEdit: () -> Unit, onSettings: () -> Unit
                 title = { Text("Mi tarjeta") },
                 actions = {
                     IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, "Editar") }
-                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, "Ajustes") }
                 },
             )
         },

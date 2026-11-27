@@ -22,17 +22,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.circulo.app.data.ThemeMode
 import com.circulo.app.notify.Scheduler
 import com.circulo.app.ui.AppViewModel
-import com.circulo.app.ui.components.BackTopBar
 import com.circulo.app.ui.components.SectionCard
 import com.circulo.app.ui.theme.Palettes
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
+fun SettingsScreen(vm: AppViewModel) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
 
-    Scaffold(topBar = { BackTopBar("Ajustes", onBack) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Ajustes") }) }) { pad ->
         Column(
             Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

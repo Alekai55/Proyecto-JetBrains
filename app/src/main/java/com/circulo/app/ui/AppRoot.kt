@@ -1,6 +1,8 @@
 package com.circulo.app.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -10,12 +12,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.circulo.app.R
 import com.circulo.app.ui.auth.AuthScreen
+import com.circulo.app.ui.components.BarItem
+import com.circulo.app.ui.components.CirculoBottomBar
 import com.circulo.app.ui.contacts.AddContactScreen
 import com.circulo.app.ui.contacts.ContactDetailScreen
 import com.circulo.app.ui.contacts.ContactsScreen
@@ -26,6 +32,7 @@ import com.circulo.app.ui.groups.GroupsScreen
 import com.circulo.app.ui.profile.EditProfileScreen
 import com.circulo.app.ui.profile.MyProfileScreen
 import com.circulo.app.ui.settings.SettingsScreen
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 object Routes {
@@ -34,15 +41,16 @@ object Routes {
     @Serializable object EditProfile
     @Serializable object AddContact
     @Serializable data class GroupEdit(val id: String)
-    @Serializable object Settings
     @Serializable object WeeklyMedia
 }
 
+// Orden = orden en la barra (izq → der). CIRCLES es el botón central.
 private enum class Tab(val label: String, val icon: ImageVector, val selected: ImageVector) {
-    CONTACTS("Contactos", Icons.Outlined.People, Icons.Filled.People),
     FEED("Novedades", Icons.Outlined.AutoAwesome, Icons.Filled.AutoAwesome),
-    GROUPS("Grupos", Icons.Outlined.Workspaces, Icons.Filled.Workspaces),
+    CONTACTS("Contactos", Icons.Outlined.People, Icons.Filled.People),
+    CIRCLES("Mis Círculos", Icons.Outlined.Workspaces, Icons.Filled.Workspaces),
     ME("Yo", Icons.Outlined.AccountCircle, Icons.Filled.AccountCircle),
+    SETTINGS("Ajustes", Icons.Outlined.Settings, Icons.Filled.Settings),
 }
 
 @Composable
@@ -66,12 +74,13 @@ fun AppRoot(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -> Unit) 
 @Composable
 private fun MainNav(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -> Unit) {
     val nav = rememberNavController()
-    var tab by rememberSaveable { mutableStateOf(Tab.CONTACTS) }
+    val pager = rememberPagerState(initialPage = Tab.CIRCLES.ordinal) { Tab.entries.size }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(pendingOpen) {
         when {
             pendingOpen == "media" -> nav.navigate(Routes.WeeklyMedia)
-            pendingOpen == "feed" -> tab = Tab.FEED
+            pendingOpen == "feed" -> pager.scrollToPage(Tab.FEED.ordinal)
             pendingOpen?.startsWith("contact:") == true -> nav.navigate(Routes.Contact(pendingOpen.removePrefix("contact:")))
         }
         if (pendingOpen != null) onOpenConsumed()
@@ -79,38 +88,39 @@ private fun MainNav(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -
 
     NavHost(nav, startDestination = Routes.Home) {
         composable<Routes.Home> {
+            val reqs by vm.requests.collectAsStateWithLifecycle()
             Scaffold(
                 bottomBar = {
-                    NavigationBar {
-                        val reqs by vm.requests.collectAsStateWithLifecycle()
-                        Tab.entries.forEach { t ->
-                            NavigationBarItem(
-                                selected = tab == t,
-                                onClick = { tab = t },
-                                label = { Text(t.label) },
-                                icon = {
-                                    BadgedBox(badge = { if (t == Tab.CONTACTS && reqs.isNotEmpty()) Badge { Text("${reqs.size}") } }) {
-                                        Icon(if (tab == t) t.selected else t.icon, t.label)
-                                    }
-                                },
-                            )
-                        }
-                    }
+                    CirculoBottomBar(
+                        items = Tab.entries.map {
+                            BarItem(it.label, it.icon, it.selected, badge = if (it == Tab.CONTACTS) reqs.size else 0)
+                        },
+                        // targetPage: el resaltado cambia al soltar el dedo, no al llegar
+                        selected = pager.targetPage,
+                        onSelect = { scope.launch { pager.animateScrollToPage(it) } },
+                        centerIndex = Tab.CIRCLES.ordinal,
+                        centerPainter = painterResource(R.drawable.ic_launcher_monochrome),
+                    )
                 },
             ) { pad ->
-                Box(Modifier.padding(pad)) {
-                    when (tab) {
-                        Tab.CONTACTS -> ContactsScreen(
-                            vm,
-                            onOpen = { nav.navigate(Routes.Contact(it)) },
-                            onAdd = { nav.navigate(Routes.AddContact) },
-                        )
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.padding(pad).fillMaxSize(),
+                    beyondViewportPageCount = 1,
+                    key = { Tab.entries[it].name },
+                ) { page ->
+                    when (Tab.entries[page]) {
                         Tab.FEED -> FeedScreen(
                             vm,
                             onOpenContact = { nav.navigate(Routes.Contact(it)) },
                             onAddMedia = { nav.navigate(Routes.WeeklyMedia) },
                         )
-                        Tab.GROUPS -> GroupsScreen(
+                        Tab.CONTACTS -> ContactsScreen(
+                            vm,
+                            onOpen = { nav.navigate(Routes.Contact(it)) },
+                            onAdd = { nav.navigate(Routes.AddContact) },
+                        )
+                        Tab.CIRCLES -> GroupsScreen(
                             vm,
                             onEdit = { nav.navigate(Routes.GroupEdit(it)) },
                             onOpenContact = { nav.navigate(Routes.Contact(it)) },
@@ -118,9 +128,9 @@ private fun MainNav(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -
                         Tab.ME -> MyProfileScreen(
                             vm,
                             onEdit = { nav.navigate(Routes.EditProfile) },
-                            onSettings = { nav.navigate(Routes.Settings) },
                             onWeekly = { nav.navigate(Routes.WeeklyMedia) },
                         )
+                        Tab.SETTINGS -> SettingsScreen(vm)
                     }
                 }
             }
@@ -135,7 +145,6 @@ private fun MainNav(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -
         composable<Routes.GroupEdit> {
             GroupEditScreen(vm, it.toRoute<Routes.GroupEdit>().id, onBack = { nav.popBackStack() })
         }
-        composable<Routes.Settings> { SettingsScreen(vm, onBack = { nav.popBackStack() }) }
         composable<Routes.WeeklyMedia> { WeeklyMediaScreen(vm, onBack = { nav.popBackStack() }) }
     }
 }

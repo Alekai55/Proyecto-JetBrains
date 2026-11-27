@@ -36,7 +36,7 @@ fun GroupsScreen(vm: AppViewModel, onEdit: (String) -> Unit, onOpenContact: (Str
     val byUid = contacts.associateBy { it.uid }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Grupos") }) },
+        topBar = { TopAppBar(title = { Text("Mis Círculos") }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { onEdit("") }, icon = { Icon(Icons.Default.GroupAdd, null) }, text = { Text("Nuevo grupo") })
         },
