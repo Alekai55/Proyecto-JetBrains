@@ -1,0 +1,126 @@
+package com.circulo.app.ui.feed
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.circulo.app.data.MediaItem
+import com.circulo.app.data.MediaType
+import com.circulo.app.ui.AppViewModel
+import com.circulo.app.ui.components.BackTopBar
+import com.circulo.app.ui.components.SectionCard
+import com.circulo.app.util.Weeks
+
+@Composable
+fun WeeklyMediaScreen(vm: AppViewModel, onBack: () -> Unit) {
+    val me by vm.myProfile.collectAsStateWithLifecycle()
+    val trends by vm.trends.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+
+    val items = remember { mutableStateListOf<MediaItem>() }
+    var loaded by remember { mutableStateOf(false) }
+    LaunchedEffect(me) {
+        val p = me ?: return@LaunchedEffect
+        if (!loaded) {
+            if (p.mediaWeek == Weeks.current()) items.addAll(p.weeklyMedia)
+            if (items.isEmpty()) items.add(MediaItem(type = MediaType.SERIE.name))
+            loaded = true
+        }
+    }
+    val mine = items.map { it.key }.toSet()
+
+    Scaffold(
+        topBar = { BackTopBar("Mi semana", onBack) },
+        bottomBar = {
+            Surface(tonalElevation = 3.dp) {
+                Button(
+                    onClick = { vm.saveWeeklyMedia(items.toList(), onBack) },
+                    enabled = !busy && loaded,
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
+                ) { Text("Compartir con mi círculo") }
+            }
+        },
+    ) { pad ->
+        Column(
+            Modifier.padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                "¿Qué has visto, jugado o leído esta semana? Tus contactos recibirán una recomendación.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            val suggestions = trends.filter { it.title.lowercase() !in mine }
+            if (suggestions.isNotEmpty()) {
+                Text("Tu círculo está con…  (toca si tú también)", style = MaterialTheme.typography.titleSmall)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(suggestions) { t ->
+                        SuggestionChip(
+                            onClick = {
+                                items.removeAll { it.title.isBlank() }
+                                items.add(MediaItem(title = t.title, type = t.type.name))
+                            },
+                            label = { Text("${t.type.emoji} ${t.title}") },
+                        )
+                    }
+                }
+            }
+
+            items.forEachIndexed { i, m ->
+                MediaEditor(
+                    m,
+                    onChange = { items[i] = it },
+                    onRemove = { items.removeAt(i) },
+                )
+            }
+            OutlinedButton(onClick = { items.add(MediaItem(type = MediaType.SERIE.name)) }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Añadir otro")
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MediaEditor(m: MediaItem, onChange: (MediaItem) -> Unit, onRemove: () -> Unit) {
+    SectionCard {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                MediaType.entries.forEach { t ->
+                    FilterChip(m.mediaType == t, { onChange(m.copy(type = t.name)) }, { Text("${t.emoji} ${t.label}") })
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    m.title, { onChange(m.copy(title = it)) }, label = { Text("Título") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onRemove) { Icon(Icons.Default.Delete, "Quitar") }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("¿Qué tal?", style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.width(8.dp))
+                (1..5).forEach { s ->
+                    IconButton(onClick = { onChange(m.copy(rating = if (m.rating == s) 0 else s)) }, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            if (s <= m.rating) Icons.Default.Star else Icons.Default.StarBorder, "$s estrellas",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
