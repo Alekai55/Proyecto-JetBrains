@@ -16,6 +16,7 @@ import com.circulo.app.data.ThemeMode
 data class Accent(val name: String, val seed: Color, val second: Color)
 
 val Palettes = listOf(
+    Accent("Turquesa", Color(0xFF0B7F8A), Color(0xFFFF7A59)),
     Accent("Índigo", Color(0xFF5B5BD6), Color(0xFFE5737E)),
     Accent("Océano", Color(0xFF1E88B5), Color(0xFF26A69A)),
     Accent("Bosque", Color(0xFF2E7D4F), Color(0xFFC0A030)),
