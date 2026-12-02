@@ -50,7 +50,7 @@ fun Avatar(photo: String, name: String, size: Dp = 48.dp, modifier: Modifier = M
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackTopBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
-    TopAppBar(
+    CenterAlignedTopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Atrás") } },
         actions = actions,
@@ -64,7 +64,8 @@ fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @
             if (title != null) {
                 Text(
                     title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
             content()

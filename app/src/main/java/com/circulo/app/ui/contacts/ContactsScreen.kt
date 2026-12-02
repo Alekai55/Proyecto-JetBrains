@@ -89,7 +89,7 @@ fun ContactsScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAdd: () -> Unit
     val showBubble = (dragging || listState.isScrollInProgress) && sections.size > 1 && currentLetter != null
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Contactos") }) },
+        topBar = { CenterAlignedTopAppBar(title = { Text("Contactos") }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Default.PersonAdd, null) }, text = {
                 Text(if (requests.isNotEmpty()) "Solicitudes (${requests.size})" else "Agregar")

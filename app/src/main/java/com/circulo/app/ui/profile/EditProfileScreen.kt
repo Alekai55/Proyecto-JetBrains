@@ -59,7 +59,7 @@ fun EditProfileScreen(vm: AppViewModel, onboarding: Boolean, onDone: () -> Unit,
 
     Scaffold(
         topBar = {
-            if (onboarding) TopAppBar(title = { Text("Crea tu tarjeta") })
+            if (onboarding) CenterAlignedTopAppBar(title = { Text("Crea tu tarjeta") })
             else BackTopBar("Editar perfil", onBack)
         },
         bottomBar = {

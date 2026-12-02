@@ -83,7 +83,7 @@ fun GroupsScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Mis Círculos") }) },
+        topBar = { CenterAlignedTopAppBar(title = { Text("Mis Círculos") }) },
         floatingActionButton = {
             Box {
                 ExtendedFloatingActionButton(onClick = { newMenu = true }, icon = { Icon(Icons.Default.GroupAdd, null) }, text = { Text("Nuevo círculo") })

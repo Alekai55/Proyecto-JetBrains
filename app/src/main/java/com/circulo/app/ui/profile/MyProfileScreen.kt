@@ -56,7 +56,7 @@ fun MyProfileScreen(
     var whoSees by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Mi tarjeta") }) }) { pad ->
+    Scaffold(topBar = { CenterAlignedTopAppBar(title = { Text("Mi tarjeta") }) }) { pad ->
         Column(
             Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -145,7 +145,8 @@ fun MyProfileScreen(
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Text(
                 "Quién ve cada dato", style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             )
             WhoSeesList(vm)
             TextButton(

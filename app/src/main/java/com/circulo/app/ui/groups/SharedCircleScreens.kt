@@ -331,7 +331,7 @@ fun SharedCircleScreen(vm: AppViewModel, cid: String, onBack: () -> Unit, onOpen
                 when (sheet) {
                     CircleSheet.MEMBERS -> MembersSheet(c, members, byUid, vm.myUid) { uid -> sheet = null; onOpenContact(uid) }
                     CircleSheet.SHOW -> Column(Modifier.padding(horizontal = 16.dp)) {
-                        Text("Qué muestras en este círculo", style = MaterialTheme.typography.titleLarge)
+                        Text("Qué muestras en este círculo", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         Text(
                             "Solo lo ven los miembros que son tus contactos. Si a alguien le has hecho una excepción, manda la excepción.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -408,7 +408,8 @@ private fun MembersSheet(
     val cards = members.associateBy { it.uid }
     Text(
         "Participantes (${c.memberIds.size})", style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
     )
     c.memberIds.sortedBy { if (it == me) "" else (byUid[it]?.displayName ?: cards[it]?.firstName ?: "~").lowercase() }
         .forEach { uid ->
@@ -444,7 +445,7 @@ private fun InviteSheet(vm: AppViewModel, c: SharedCircle, contacts: List<UserPr
     var sel by remember { mutableStateOf(setOf<String>()) }
     val candidates = contacts.filter { it.uid !in c.memberIds }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Invitar", style = MaterialTheme.typography.titleLarge)
+        Text("Invitar", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         if (c.code.isNotBlank()) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

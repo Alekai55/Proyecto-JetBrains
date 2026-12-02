@@ -34,7 +34,7 @@ fun SettingsScreen(vm: AppViewModel) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Ajustes") }) }) { pad ->
+    Scaffold(topBar = { CenterAlignedTopAppBar(title = { Text("Ajustes") }) }) { pad ->
         Column(
             Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

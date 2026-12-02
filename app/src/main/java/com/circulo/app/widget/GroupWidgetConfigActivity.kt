@@ -44,7 +44,7 @@ class GroupWidgetConfigActivity : ComponentActivity() {
                 groups = runCatching { ServiceLocator.repo.groups().sortedBy { it.name } }.getOrDefault(emptyList())
             }
             CirculoTheme(settings) {
-                Scaffold(topBar = { TopAppBar(title = { Text("Elige un grupo") }) }) { pad ->
+                Scaffold(topBar = { CenterAlignedTopAppBar(title = { Text("Elige un grupo") }) }) { pad ->
                     val list = groups
                     when {
                         list == null -> Box(Modifier.padding(pad).fillMaxSize()) { LinearProgressIndicator(Modifier.fillMaxWidth()) }

@@ -52,7 +52,7 @@ fun FeedScreen(vm: AppViewModel, onOpenContact: (String) -> Unit, onAddMedia: ()
     val byUid = contacts.associateBy { it.uid }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Novedades") }) },
+        topBar = { CenterAlignedTopAppBar(title = { Text("Novedades") }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onAddMedia, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Mi semana") })
         },
