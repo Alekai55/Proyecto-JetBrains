@@ -45,6 +45,17 @@ Conviven con los círculos privados (`users/{uid}/groups`, que solo ve su dueño
 - Los compartidos activos entran en el cálculo de privacidad a través de `privacyGroups()` (`vm.privacyGroups`).
 - Para unirse: invitación desde contactos o código del círculo, aceptando siempre.
 
+## Pantallas (estado actual)
+- **Contactos:** solo contactos individuales, con índice lateral A-Z (con Ñ y #) y burbuja con la letra actual.
+- **Ficha de contacto:** Llamar, Correo y Ubicación. La ubicación es "Próximamente", con la alternativa de enviarla como enlace de Maps.
+- **Yo (Mi tarjeta):** foto grande, código tapado hasta tocarlo, tres cajas (teléfono, email y cumpleaños), "Mis datos" con el lápiz para editar y "Quién ve cada dato" en una hoja inferior.
+- **Mis Círculos:** vista Dial (por defecto), Tarjetas o Lista; se elige en Ajustes → Apariencia (`AppSettings.circlesView`).
+- **Pantalla de un círculo:** foto, acciones de grupo (Ubicación, Llamada grupal, Avisos, Archivos, todas "Próximamente") y opciones (participantes, foto y nombre, qué muestras, invitar, salir).
+- **Acceso:** correo o Google (Credential Manager). Apple y Microsoft aparecen como "Próximamente".
+- Estados predefinidos (`StatusPicker`), "Mi semana" con descripción, alertas en la parte superior.
+- **Funciones futuras:** se muestran con `ComingSoonDialog` / `ComingSoonBadge`. En el concurso valoran más la idea que la ejecución.
+- **Pendiente de decidir:** notificaciones push (FCM + Cloud Functions, plan Blaze) y Storage para los archivos.
+
 ## Identidad visual
 - Logo: persona con órbitas sobre un degradado turquesa → azul marino (`docs/branding/logo-app.jpg`). Icono adaptativo con PNG por densidad e icono monocromo vectorial.
 - Paleta por defecto "Turquesa": primario `#0B7F8A`, acento coral `#FF7A59`.
