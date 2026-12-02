@@ -1,6 +1,7 @@
 package com.circulo.app.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -15,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -68,14 +70,19 @@ fun AppRoot(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -> Unit) 
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }, contentWindowInsets = WindowInsets(0)) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
-            when (auth) {
-                AuthState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-                AuthState.SignedOut -> AuthScreen(vm)
-                AuthState.NeedsProfile -> EditProfileScreen(vm, onboarding = true, onDone = {}, onBack = {})
-                AuthState.Ready -> MainNav(vm, pendingOpen, onOpenConsumed)
-            }
+    Box(Modifier.fillMaxSize()) {
+        when (auth) {
+            AuthState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+            AuthState.SignedOut -> AuthScreen(vm)
+            AuthState.NeedsProfile -> EditProfileScreen(vm, onboarding = true, onDone = {}, onBack = {})
+            AuthState.Ready -> MainNav(vm, pendingOpen, onOpenConsumed)
+        }
+        // Alertas arriba: abajo tapaban la barra inferior
+        SnackbarHost(
+            snackbar,
+            Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp),
+        ) { data ->
+            Snackbar(data, shape = RoundedCornerShape(16.dp))
         }
     }
 }
