@@ -109,8 +109,17 @@ private fun MediaEditor(m: MediaItem, onChange: (MediaItem) -> Unit, onRemove: (
                 )
                 IconButton(onClick = onRemove) { Icon(Icons.Default.Delete, "Quitar") }
             }
+            OutlinedTextField(
+                m.description, { onChange(m.copy(description = it.take(280))) },
+                label = { Text("Descripción") },
+                placeholder = { Text("¿Qué te ha parecido? Temporada, plataforma, sin spoilers…") },
+                supportingText = { Text("${m.description.length}/280") },
+                minLines = 2, maxLines = 5,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth(),
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("¿Qué tal?", style = MaterialTheme.typography.labelLarge)
+                Text("Puntuación", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.width(8.dp))
                 (1..5).forEach { s ->
                     IconButton(onClick = { onChange(m.copy(rating = if (m.rating == s) 0 else s)) }, modifier = Modifier.size(36.dp)) {

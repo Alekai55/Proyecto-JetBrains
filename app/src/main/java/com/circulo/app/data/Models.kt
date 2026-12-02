@@ -33,6 +33,7 @@ data class MediaItem(
     val title: String = "",
     val type: String = MediaType.OTRO.name,
     val rating: Int = 0, // 0 = sin valorar, 1..5
+    val description: String = "", // opinión / detalles ("Sin spoilers: el final te deja loco")
 ) {
     val mediaType get() = MediaType.of(type)
     val key get() = title.trim().lowercase()

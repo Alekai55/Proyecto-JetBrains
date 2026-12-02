@@ -109,7 +109,8 @@ fun ProfileDetails(p: UserProfile, isMe: Boolean = false) {
             p.weeklyMedia.forEach { m ->
                 InfoRow(
                     Icons.Default.Movie, "${m.mediaType.emoji} ${m.mediaType.label}",
-                    m.title + if (m.rating > 0) "  " + "★".repeat(m.rating) else "",
+                    m.title + (if (m.rating > 0) "  " + "★".repeat(m.rating) else "") +
+                        (if (m.description.isNotBlank()) "\n" + m.description else ""),
                 )
             }
         }
