@@ -106,16 +106,21 @@ private fun sourceText(a: Access): String {
     }
 }
 
-/** "Quién ve cada dato": resumen en Mi perfil. */
+/** "Quién ve cada dato": cuántos contactos ven cada categoría (se abre desde Mi tarjeta). */
 @Composable
-fun WhoSeesCard(vm: AppViewModel, onPreview: () -> Unit) {
+fun WhoSeesList(vm: AppViewModel) {
     val contacts by vm.contacts.collectAsStateWithLifecycle()
     val groups by vm.privacyGroups.collectAsStateWithLifecycle()
     val privacy by vm.privacy.collectAsStateWithLifecycle()
     val ids = contacts.map { it.uid }
     val readers = remember(ids, groups, privacy) { PrivacyResolver.readers(ids, groups, privacy) }
 
-    SectionCard("Quién ve cada dato") {
+    Column {
+        ListItem(
+            leadingContent = { Text("👤", style = MaterialTheme.typography.titleMedium) },
+            headlineContent = { Text("Básico: nombre, alias, foto y estado") },
+            supportingContent = { Text(if (ids.isEmpty()) "Aún no tienes contactos" else "Todos tus contactos (${ids.size})") },
+        )
         Category.entries.forEach { c ->
             val n = readers.getValue(c).size
             ListItem(
@@ -134,7 +139,6 @@ fun WhoSeesCard(vm: AppViewModel, onPreview: () -> Unit) {
                 trailingContent = { if (n == 0) Icon(Icons.Default.Lock, "Oculto") },
             )
         }
-        TextButton(onClick = onPreview, modifier = Modifier.padding(horizontal = 8.dp)) { Text("👁 Ver mi tarjeta como…") }
     }
 }
 

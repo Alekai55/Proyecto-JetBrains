@@ -37,6 +37,7 @@ import com.circulo.app.ui.groups.GroupsScreen
 import com.circulo.app.ui.groups.SharedCircleCreateScreen
 import com.circulo.app.ui.groups.SharedCircleScreen
 import com.circulo.app.ui.profile.EditProfileScreen
+import com.circulo.app.ui.profile.MyDataScreen
 import com.circulo.app.ui.profile.MyProfileScreen
 import com.circulo.app.ui.privacy.PreviewAsScreen
 import com.circulo.app.ui.settings.SettingsScreen
@@ -52,6 +53,7 @@ object Routes {
     @Serializable object WeeklyMedia
     @Serializable data class PreviewAs(val uid: String)
     @Serializable object SharedCreate
+    @Serializable object MyData
     @Serializable data class Shared(val id: String)
 }
 
@@ -154,7 +156,7 @@ private fun MainNav(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -
                         )
                         Tab.ME -> MyProfileScreen(
                             vm,
-                            onEdit = { nav.navigate(Routes.EditProfile) },
+                            onMyData = { nav.navigate(Routes.MyData) },
                             onWeekly = { nav.navigate(Routes.WeeklyMedia) },
                             onPreviewAs = { nav.navigate(Routes.PreviewAs(it)) },
                         )
@@ -172,6 +174,9 @@ private fun MainNav(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -
         composable<Routes.AddContact> { AddContactScreen(vm, onBack = { nav.popBackStack() }) }
         composable<Routes.GroupEdit> {
             GroupEditScreen(vm, it.toRoute<Routes.GroupEdit>().id, onBack = { nav.popBackStack() })
+        }
+        composable<Routes.MyData> {
+            MyDataScreen(vm, onBack = { nav.popBackStack() }, onEdit = { nav.navigate(Routes.EditProfile) })
         }
         composable<Routes.SharedCreate> {
             SharedCircleCreateScreen(vm, onBack = { nav.popBackStack() }, onCreated = { id ->
