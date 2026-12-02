@@ -102,6 +102,10 @@ object Actions {
         ctx.launch(i)
     }
 
+    fun shareText(ctx: Context, text: String) {
+        ctx.launch(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Compartir"))
+    }
+
     fun shareCode(ctx: Context, code: String, name: String) {
         val text = "¡Agrégame en Círculo! Mi código es $code — así siempre tendrás mis datos al día. ($name)"
         ctx.launch(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Compartir código"))

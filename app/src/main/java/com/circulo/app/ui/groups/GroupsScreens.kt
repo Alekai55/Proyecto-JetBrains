@@ -32,7 +32,18 @@ private val Emojis = listOf("👥", "👨‍👩‍👧", "🍻", "💼", "🎓"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GroupsScreen(vm: AppViewModel, onEdit: (String) -> Unit, onOpenContact: (String) -> Unit) {
+fun GroupsScreen(
+    vm: AppViewModel,
+    onEdit: (String) -> Unit,
+    onOpenContact: (String) -> Unit,
+    onCreateShared: () -> Unit,
+    onOpenShared: (String) -> Unit,
+) {
+    val shared by vm.sharedCircles.collectAsStateWithLifecycle()
+    val sharedSettings by vm.circleSettings.collectAsStateWithLifecycle()
+    val invites by vm.circleInvites.collectAsStateWithLifecycle()
+    var newMenu by remember { mutableStateOf(false) }
+    var joining by remember { mutableStateOf(false) }
     val groups by vm.groups.collectAsStateWithLifecycle()
     val contacts by vm.contacts.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
@@ -41,14 +52,44 @@ fun GroupsScreen(vm: AppViewModel, onEdit: (String) -> Unit, onOpenContact: (Str
     Scaffold(
         topBar = { TopAppBar(title = { Text("Mis Círculos") }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { onEdit("") }, icon = { Icon(Icons.Default.GroupAdd, null) }, text = { Text("Nuevo grupo") })
+            Box {
+                ExtendedFloatingActionButton(onClick = { newMenu = true }, icon = { Icon(Icons.Default.GroupAdd, null) }, text = { Text("Nuevo círculo") })
+                DropdownMenu(newMenu, { newMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Column { Text("Compartido"); Text("Todos ven el círculo y quién está", style = MaterialTheme.typography.bodySmall) } },
+                        leadingIcon = { Icon(Icons.Default.Groups, null) },
+                        onClick = { newMenu = false; onCreateShared() },
+                    )
+                    DropdownMenuItem(
+                        text = { Column { Text("Privado"); Text("Solo lo ves tú; nadie sabe que está", style = MaterialTheme.typography.bodySmall) } },
+                        leadingIcon = { Icon(Icons.Default.Lock, null) },
+                        onClick = { newMenu = false; onEdit("") },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Unirme con código") },
+                        leadingIcon = { Icon(Icons.Default.Key, null) },
+                        onClick = { newMenu = false; joining = true },
+                    )
+                }
+            }
         },
     ) { pad ->
         LazyColumn(
             Modifier.padding(pad), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (groups.isEmpty()) item {
+            if (invites.isNotEmpty()) {
+                item { Text("📨 Invitaciones", style = MaterialTheme.typography.titleMedium) }
+                items(invites, key = { "i" + it.id }) { CircleInviteCard(vm, it) }
+            }
+            if (shared.isNotEmpty()) {
+                item { Text("🫂 Compartidos", style = MaterialTheme.typography.titleMedium) }
+                items(shared, key = { "s" + it.id }) { c -> SharedCircleCard(c, sharedSettings[c.id]) { onOpenShared(c.id) } }
+            }
+            if (groups.isNotEmpty() && (shared.isNotEmpty() || invites.isNotEmpty())) item {
+                Text("🔒 Privados", style = MaterialTheme.typography.titleMedium)
+            }
+            if (groups.isEmpty() && shared.isEmpty()) item {
                 EmptyState("🫂", "Organiza a tu gente", "Crea grupos como Familia o Amigos y añádelos como widget en tu pantalla de inicio.") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Presets.forEach { (e, n) ->
@@ -99,6 +140,7 @@ fun GroupsScreen(vm: AppViewModel, onEdit: (String) -> Unit, onOpenContact: (Str
             }
         }
     }
+    if (joining) JoinByCodeDialog(vm, onDismiss = { joining = false })
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -182,6 +182,40 @@ class AppViewModel : ViewModel() {
         _refreshing.value = false
     }
 
+    // ---- Círculos compartidos ----
+    val myUid: String? get() = repo.uid
+
+    fun circleMembers(cid: String) = repo.circleMembersFlow(cid)
+
+    fun createSharedCircle(name: String, emoji: String, categories: List<String>, invite: List<String>, onCreated: (String) -> Unit) =
+        run(if (invite.isEmpty()) "Círculo creado" else "Círculo creado e invitaciones enviadas") {
+            val id = repo.createSharedCircle(name, emoji, categories, invite)
+            onCreated(id); null
+        }
+
+    fun inviteToCircle(cid: String, uids: List<String>) = run("Invitaciones enviadas") { repo.inviteToCircle(cid, uids); null }
+
+    fun previewCircleCode(code: String, onFound: (CircleCode) -> Unit) = run {
+        val (_, c) = repo.circleByCode(code)
+        onFound(c); null
+    }
+
+    fun joinCircleByCode(code: String, categories: List<String>) = run("¡Te has unido al círculo!") {
+        repo.joinByCode(code, categories); null
+    }
+
+    fun acceptCircleInvite(inv: CircleInvite, categories: List<String>) = run("¡Te has unido a ${inv.circleName}!") {
+        repo.acceptCircleInvite(inv, categories); null
+    }
+
+    fun rejectCircleInvite(inv: CircleInvite) = run { repo.rejectCircleInvite(inv); null }
+
+    fun saveCircleSettings(s: CircleSettings) = run { repo.saveCircleSettings(s); null }
+
+    fun renameCircle(cid: String, name: String, emoji: String) = run("Nombre actualizado") { repo.renameCircle(cid, name, emoji); null }
+
+    fun leaveCircle(cid: String) = run("Has salido del círculo") { repo.leaveCircle(cid); null }
+
     // ---- Privacidad ----
     fun setDefaultCategories(cats: Set<Category>) = run {
         repo.savePrivacy(privacy.value.copy(defaultCategories = cats.map { it.id })); null

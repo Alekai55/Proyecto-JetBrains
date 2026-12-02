@@ -32,6 +32,8 @@ import com.circulo.app.ui.feed.FeedScreen
 import com.circulo.app.ui.feed.WeeklyMediaScreen
 import com.circulo.app.ui.groups.GroupEditScreen
 import com.circulo.app.ui.groups.GroupsScreen
+import com.circulo.app.ui.groups.SharedCircleCreateScreen
+import com.circulo.app.ui.groups.SharedCircleScreen
 import com.circulo.app.ui.profile.EditProfileScreen
 import com.circulo.app.ui.profile.MyProfileScreen
 import com.circulo.app.ui.privacy.PreviewAsScreen
@@ -47,6 +49,8 @@ object Routes {
     @Serializable data class GroupEdit(val id: String)
     @Serializable object WeeklyMedia
     @Serializable data class PreviewAs(val uid: String)
+    @Serializable object SharedCreate
+    @Serializable data class Shared(val id: String)
 }
 
 // Orden = orden en la barra (izq → der). CIRCLES es el botón central.
@@ -138,6 +142,8 @@ private fun MainNav(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -
                             vm,
                             onEdit = { nav.navigate(Routes.GroupEdit(it)) },
                             onOpenContact = { nav.navigate(Routes.Contact(it)) },
+                            onCreateShared = { nav.navigate(Routes.SharedCreate) },
+                            onOpenShared = { nav.navigate(Routes.Shared(it)) },
                         )
                         Tab.ME -> MyProfileScreen(
                             vm,
@@ -159,6 +165,19 @@ private fun MainNav(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -
         composable<Routes.AddContact> { AddContactScreen(vm, onBack = { nav.popBackStack() }) }
         composable<Routes.GroupEdit> {
             GroupEditScreen(vm, it.toRoute<Routes.GroupEdit>().id, onBack = { nav.popBackStack() })
+        }
+        composable<Routes.SharedCreate> {
+            SharedCircleCreateScreen(vm, onBack = { nav.popBackStack() }, onCreated = { id ->
+                nav.popBackStack()
+                nav.navigate(Routes.Shared(id))
+            })
+        }
+        composable<Routes.Shared> {
+            SharedCircleScreen(
+                vm, it.toRoute<Routes.Shared>().id,
+                onBack = { nav.popBackStack() },
+                onOpenContact = { uid -> nav.navigate(Routes.Contact(uid)) },
+            )
         }
         composable<Routes.PreviewAs> {
             PreviewAsScreen(vm, it.toRoute<Routes.PreviewAs>().uid, onBack = { nav.popBackStack() })
