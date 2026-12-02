@@ -59,6 +59,7 @@ data class CircleEntry(
     val shared: Boolean,
     val pending: Boolean = false,
     val missing: Int = 0,
+    val photo: String = "",
 ) {
     val subtitle get() = when {
         pending -> "Pendiente · faltan $missing"
@@ -169,7 +170,8 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
                     .clickable { if (isSel) onOpen(e) else rotateTo(i) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(e.emoji, fontSize = (hole.value * 0.42f).sp)
+                if (e.photo.isNotBlank()) com.circulo.app.ui.components.Avatar(e.photo, e.name, hole)
+                else Text(e.emoji, fontSize = (hole.value * 0.42f).sp)
                 if (e.pending) Icon(
                     Icons.Default.HourglassTop, null,
                     Modifier.align(Alignment.BottomEnd).size(hole * 0.3f),
@@ -190,7 +192,8 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
         ) {
             AnimatedContent(e, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "center") { cur ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(12.dp)) {
-                    Text(cur.emoji, fontSize = 30.sp)
+                    if (cur.photo.isNotBlank()) com.circulo.app.ui.components.Avatar(cur.photo, cur.name, 40.dp)
+                    else Text(cur.emoji, fontSize = 30.sp)
                     Text(
                         cur.name, color = Color.White, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium,
@@ -211,7 +214,7 @@ fun CircleGridCard(e: CircleEntry, onOpen: () -> Unit) {
     ElevatedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth().height(150.dp)) {
         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(e.emoji, fontSize = 30.sp)
+                CircleAvatar(e.photo, e.emoji, 40.dp)
                 Spacer(Modifier.weight(1f))
                 when {
                     e.pending -> Icon(Icons.Default.HourglassTop, "Pendiente", tint = MaterialTheme.colorScheme.tertiary)
@@ -230,12 +233,7 @@ fun CircleGridCard(e: CircleEntry, onOpen: () -> Unit) {
 fun CircleListRow(e: CircleEntry, onOpen: () -> Unit) {
     ListItem(
         modifier = Modifier.clickable(onClick = onOpen),
-        leadingContent = {
-            Box(
-                Modifier.size(48.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Text(e.emoji, fontSize = 24.sp) }
-        },
+        leadingContent = { CircleAvatar(e.photo, e.emoji, 48.dp) },
         headlineContent = { Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(e.subtitle) },
         trailingContent = {

@@ -22,6 +22,8 @@ data class SharedCircle(
     @DocumentId val id: String = "",
     val name: String = "",
     val emoji: String = "👥",
+    /** Foto del círculo (JPEG Base64, 256 px). Vacía = se muestra el emoji. */
+    val photo: String = "",
     val memberIds: List<String> = emptyList(),
     val createdBy: String = "",
     val createdAt: Long = 0,

@@ -212,7 +212,8 @@ class AppViewModel : ViewModel() {
 
     fun saveCircleSettings(s: CircleSettings) = run { repo.saveCircleSettings(s); null }
 
-    fun renameCircle(cid: String, name: String, emoji: String) = run("Nombre actualizado") { repo.renameCircle(cid, name, emoji); null }
+    fun renameCircle(cid: String, name: String, emoji: String, photo: String) =
+        run("Círculo actualizado") { repo.renameCircle(cid, name, emoji, photo); null }
 
     fun leaveCircle(cid: String) = run("Has salido del círculo") { repo.leaveCircle(cid); null }
 

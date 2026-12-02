@@ -67,7 +67,7 @@ fun GroupsScreen(
             val ms = c.memberIds.mapNotNull { byUid[it] }
             CircleEntry(
                 "s:" + c.id, c.emoji, c.displayName(sharedSettings[c.id]), ms.map { it.photo to it.fullName },
-                c.memberIds.size, shared = true, pending = c.pending, missing = c.missingToActivate,
+                c.memberIds.size, shared = true, pending = c.pending, missing = c.missingToActivate, photo = c.photo,
             )
         }
         (shr + priv).sortedBy { it.name.lowercase() }

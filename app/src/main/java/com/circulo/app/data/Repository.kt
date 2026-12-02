@@ -534,9 +534,9 @@ class Repository(
     }
 
     /** Nombre oficial (lo puede cambiar cualquier miembro). */
-    suspend fun renameCircle(cid: String, name: String, emoji: String) {
+    suspend fun renameCircle(cid: String, name: String, emoji: String, photo: String) {
         val c = circle(cid).get().await().toObject(SharedCircle::class.java) ?: error("El círculo ya no existe")
-        val batch = db.batch().update(circle(cid), mapOf("name" to name.trim(), "emoji" to emoji))
+        val batch = db.batch().update(circle(cid), mapOf("name" to name.trim(), "emoji" to emoji, "photo" to photo))
         if (c.code.isNotBlank()) {
             batch.update(db.collection("circleCodes").document(c.code), mapOf("name" to name.trim(), "emoji" to emoji))
         }

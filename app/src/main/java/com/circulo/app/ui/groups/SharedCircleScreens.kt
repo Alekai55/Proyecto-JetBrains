@@ -1,5 +1,15 @@
 package com.circulo.app.ui.groups
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import com.circulo.app.ui.components.AvatarStack
+import com.circulo.app.ui.components.ComingSoonBadge
+import com.circulo.app.ui.components.ComingSoonDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -197,29 +207,72 @@ fun SharedCircleCard(c: SharedCircle, settings: CircleSettings?, onOpen: () -> U
     }
 }
 
-/** Dentro de un círculo compartido: miembros, qué muestro, alias, nombre oficial, invitar y salir. */
+/** Foto del círculo o, si no tiene, su emoji sobre un fondo de color. */
+@Composable
+fun CircleAvatar(photo: String, emoji: String, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    if (photo.isNotBlank()) Avatar(photo, emoji, size, modifier)
+    else Box(
+        modifier.size(size).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { Text(emoji, fontSize = (size.value * 0.45f).sp) }
+}
+
+/** Una acción del círculo (botón cuadrado con icono, texto y, si aplica, "Próximamente"). */
+@Composable
+private fun CircleAction(emoji: String, label: String, soon: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    ElevatedCard(onClick = onClick, modifier = modifier.height(104.dp)) {
+        Column(
+            Modifier.fillMaxSize().padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(emoji, fontSize = 28.sp)
+            Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2)
+            if (soon) { Spacer(Modifier.height(2.dp)); ComingSoonBadge() }
+        }
+    }
+}
+
+/** Una opción de configuración del círculo (fila con icono y flecha). */
+@Composable
+private fun CircleOption(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
+        leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle) },
+        trailingContent = { Icon(Icons.Default.ChevronRight, null) },
+    )
+}
+
+private enum class CircleSheet { MEMBERS, SHOW, INVITE }
+
+/**
+ * Dentro de un círculo compartido.
+ * - Acciones del grupo: compartir ubicación, llamada grupal, avisos programados y archivos
+ *   (diseñadas; llegarán con las notificaciones push y el almacenamiento compartido).
+ * - Opciones: participantes, foto y nombre, qué muestras, invitar y salir.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SharedCircleScreen(vm: AppViewModel, cid: String, onBack: () -> Unit, onOpenContact: (String) -> Unit) {
     val circles by vm.sharedCircles.collectAsStateWithLifecycle()
     val allSettings by vm.circleSettings.collectAsStateWithLifecycle()
     val contacts by vm.contacts.collectAsStateWithLifecycle()
+    val me by vm.myProfile.collectAsStateWithLifecycle()
     val members by remember(cid) { vm.circleMembers(cid) }.collectAsStateWithLifecycle(emptyList())
     val c = circles.firstOrNull { it.id == cid }
     val s = allSettings[cid] ?: CircleSettings(circleId = cid)
-    val ctx = LocalContext.current
-    @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
-    var renaming by remember { mutableStateOf(false) }
-    var inviting by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf<CircleSheet?>(null) }
+    var editing by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
-    var alias by remember(s.alias) { mutableStateOf(s.alias) }
+    var soon by remember { mutableStateOf<String?>(null) }
 
     Scaffold(topBar = { BackTopBar(c?.displayName(s) ?: "", onBack) }) { pad ->
         if (c == null) {
             Box(Modifier.padding(pad).fillMaxSize(), Alignment.Center) { Text("Este círculo ya no existe") }
             return@Scaffold
         }
-        val me = vm.myUid
         val byUid = contacts.associateBy { it.uid }
         Column(
             Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -227,97 +280,42 @@ fun SharedCircleScreen(vm: AppViewModel, cid: String, onBack: () -> Unit, onOpen
         ) {
             // Cabecera
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(c.emoji, fontSize = 48.sp)
-                Text(c.displayName(s), style = MaterialTheme.typography.headlineSmall)
+                CircleAvatar(c.photo, c.emoji, 112.dp, Modifier.clickable { editing = true })
+                Spacer(Modifier.height(8.dp))
+                Text(c.displayName(s), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                 if (s.alias.isNotBlank()) Text("Nombre oficial: ${c.name}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(6.dp))
+                val known = c.memberIds.mapNotNull { byUid[it] }.map { it.photo to it.fullName }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (known.isNotEmpty()) { AvatarStack(known, 26.dp, 5); Spacer(Modifier.width(8.dp)) }
+                    Text("${c.memberIds.size} participantes", style = MaterialTheme.typography.bodyMedium)
+                }
                 if (c.pending) {
                     Spacer(Modifier.height(8.dp))
-                    AssistChip(onClick = { inviting = true }, label = {
-                        Text("Pendiente: faltan ${c.missingToActivate} para activarse")
-                    }, leadingIcon = { Icon(Icons.Default.HourglassTop, null) })
-                }
-            }
-
-            // Invitar
-            SectionCard("Invitar") {
-                ListItem(
-                    modifier = Modifier.clickable { inviting = true },
-                    leadingContent = { Icon(Icons.Default.PersonAdd, null) },
-                    headlineContent = { Text("Invitar a contactos") },
-                )
-                if (c.code.isNotBlank()) ListItem(
-                    leadingContent = { Icon(Icons.Default.Key, null) },
-                    headlineContent = { Text(c.code, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleLarge) },
-                    supportingContent = { Text("Código del círculo") },
-                    trailingContent = {
-                        Row {
-                            IconButton(onClick = { clipboard.setText(AnnotatedString(c.code)); vm.toast("Código copiado") }) {
-                                Icon(Icons.Default.ContentCopy, "Copiar")
-                            }
-                            IconButton(onClick = {
-                                Actions.shareText(ctx, "¡Únete a mi círculo «${c.name}» en Círculo! Código: ${c.code}")
-                            }) { Icon(Icons.Default.Share, "Compartir") }
-                        }
-                    },
-                )
-            }
-
-            // Miembros
-            SectionCard("Miembros (${c.memberIds.size})") {
-                val cards = members.associateBy { it.uid }
-                c.memberIds.sortedBy { if (it == me) "" else (byUid[it]?.displayName ?: cards[it]?.firstName ?: "~").lowercase() }
-                    .forEach { uid ->
-                        val contact = byUid[uid]
-                        val card = cards[uid]
-                        val name = when {
-                            uid == me -> "Tú"
-                            contact != null -> contact.displayName
-                            else -> card?.firstName?.ifBlank { null } ?: "Miembro"
-                        }
-                        ListItem(
-                            modifier = if (contact != null) Modifier.clickable { onOpenContact(uid) } else Modifier,
-                            leadingContent = { Avatar(contact?.photo ?: card?.photo ?: "", name, 40.dp) },
-                            headlineContent = { Text(name) },
-                            supportingContent = {
-                                Text(
-                                    when {
-                                        uid == me -> "Así apareces: nombre y foto para quien no es tu contacto"
-                                        contact != null -> "Tu contacto · toca para ajustar qué ve de ti"
-                                        else -> "No es tu contacto · solo compartís nombre y foto"
-                                    },
-                                )
-                            },
-                            trailingContent = { if (contact != null) Icon(Icons.Default.Tune, "Ajustar") },
-                        )
-                    }
-            }
-
-            // Qué muestro
-            SectionCard("Qué muestras en este círculo") {
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    Text(
-                        "Solo lo ven los miembros que son tus contactos. Si a alguien le has hecho una excepción, manda la excepción.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    AssistChip(
+                        onClick = { sheet = CircleSheet.INVITE },
+                        label = { Text("Pendiente: faltan ${c.missingToActivate} para activarse") },
+                        leadingIcon = { Icon(Icons.Default.HourglassTop, null) },
                     )
-                    CategoryPicker(s.categories.cats(), { vm.saveCircleSettings(s.copy(categories = it.ids())) })
                 }
             }
 
-            // Nombres
-            SectionCard("Nombre") {
-                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        alias, { alias = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Tu nombre para este círculo (solo lo ves tú)") },
-                        placeholder = { Text(c.name) },
-                        trailingIcon = {
-                            if (alias != s.alias) IconButton(onClick = { vm.saveCircleSettings(s.copy(alias = alias.trim())) }) {
-                                Icon(Icons.Default.Check, "Guardar")
-                            }
-                        },
-                    )
-                    TextButton(onClick = { renaming = true }) { Text("Cambiar el nombre oficial (lo ven todos)") }
-                }
+            // Acciones del grupo
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CircleAction("📍", "Ubicación", soon = true, modifier = Modifier.weight(1f)) { soon = "location" }
+                CircleAction("📞", "Llamada grupal", soon = true, modifier = Modifier.weight(1f)) { soon = "call" }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CircleAction("⏰", "Avisos", soon = true, modifier = Modifier.weight(1f)) { soon = "alerts" }
+                CircleAction("📁", "Fotos y archivos", soon = true, modifier = Modifier.weight(1f)) { soon = "files" }
+            }
+
+            // Opciones
+            SectionCard {
+                CircleOption(Icons.Default.Groups, "Participantes", "${c.memberIds.size} personas · ajustes por persona") { sheet = CircleSheet.MEMBERS }
+                CircleOption(Icons.Default.Edit, "Foto y nombre", "Foto, nombre oficial y tu nombre para el círculo") { editing = true }
+                CircleOption(Icons.Default.Visibility, "Qué muestras", "${s.categories.size} de ${Category.entries.size} categorías") { sheet = CircleSheet.SHOW }
+                CircleOption(Icons.Default.PersonAdd, "Invitar", "Contactos o código del círculo") { sheet = CircleSheet.INVITE }
             }
 
             OutlinedButton(
@@ -327,11 +325,33 @@ fun SharedCircleScreen(vm: AppViewModel, cid: String, onBack: () -> Unit, onOpen
             Spacer(Modifier.height(24.dp))
         }
 
-        if (renaming) RenameCircleDialog(c, onSave = { n, e -> vm.renameCircle(cid, n, e); renaming = false }, onDismiss = { renaming = false })
-        if (inviting) InviteContactsDialog(
-            candidates = contacts.filter { it.uid !in c.memberIds },
-            onInvite = { vm.inviteToCircle(cid, it); inviting = false },
-            onDismiss = { inviting = false },
+        // ---------- Hojas inferiores ----------
+        if (sheet != null) ModalBottomSheet(onDismissRequest = { sheet = null }) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+                when (sheet) {
+                    CircleSheet.MEMBERS -> MembersSheet(c, members, byUid, vm.myUid) { uid -> sheet = null; onOpenContact(uid) }
+                    CircleSheet.SHOW -> Column(Modifier.padding(horizontal = 16.dp)) {
+                        Text("Qué muestras en este círculo", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Solo lo ven los miembros que son tus contactos. Si a alguien le has hecho una excepción, manda la excepción.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        CategoryPicker(s.categories.cats(), { vm.saveCircleSettings(s.copy(categories = it.ids())) })
+                    }
+                    CircleSheet.INVITE -> InviteSheet(vm, c, contacts) { sheet = null }
+                    null -> Unit
+                }
+            }
+        }
+
+        if (editing) EditCircleDialog(
+            c, s,
+            onSave = { name, emoji, photo, alias ->
+                if (name != c.name || emoji != c.emoji || photo != c.photo) vm.renameCircle(cid, name, emoji, photo)
+                if (alias != s.alias) vm.saveCircleSettings(s.copy(alias = alias))
+                editing = false
+            },
+            onDismiss = { editing = false },
         )
         if (confirmLeave) AlertDialog(
             onDismissRequest = { confirmLeave = false },
@@ -345,54 +365,168 @@ fun SharedCircleScreen(vm: AppViewModel, cid: String, onBack: () -> Unit, onOpen
             confirmButton = { TextButton(onClick = { confirmLeave = false; vm.leaveCircle(cid); onBack() }) { Text("Salir") } },
             dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Cancelar") } },
         )
+
+        // ---------- Funciones futuras ----------
+        val name = c.displayName(s)
+        when (soon) {
+            "location" -> com.circulo.app.ui.contacts.ShareLocationDialog(to = null, me = me, circleName = name, onDismiss = { soon = null })
+            "call" -> ComingSoonDialog(
+                "📞", "Llamada grupal",
+                "Un toque para llamar a todo «$name». A los miembros les llega un aviso para unirse.",
+                listOf("🎥 Videollamada o solo voz", "🔗 Sala fija del círculo: siempre el mismo enlace", "🔔 Aviso a todos al empezar"),
+                onDismiss = { soon = null },
+            )
+            "alerts" -> ComingSoonDialog(
+                "⏰", "Avisos al círculo",
+                "Mensajes rápidos para que «$name» sepa de ti sin escribir. Al momento o programados.",
+                listOf(
+                    "🏠 «Ya he llegado a casa» (automático al llegar)",
+                    "🚗 «Estoy conduciendo, te escribo luego»",
+                    "⏱️ «Llego tarde» con la hora estimada",
+                    "🕘 Programado: a una hora o al salir de un sitio",
+                ),
+                onDismiss = { soon = null },
+            )
+            "files" -> ComingSoonDialog(
+                "📁", "Fotos y archivos del círculo",
+                "Un álbum y una carpeta compartidos por «$name»: lo que sube uno queda guardado para todos.",
+                listOf("🖼️ Álbumes de fotos por evento", "📄 Documentos (entradas, reservas, PDFs)", "🔒 Solo los miembros del círculo pueden verlos"),
+                onDismiss = { soon = null },
+            )
+        }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RenameCircleDialog(c: SharedCircle, onSave: (String, String) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf(c.name) }
-    var emoji by remember { mutableStateOf(c.emoji) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Nombre oficial") },
-        text = {
-            Column {
-                Text("Lo verán todos los miembros que no tengan un nombre propio para el círculo.", style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(name, { name = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CircleEmojis.forEach { e -> FilterChip(emoji == e, { emoji = e }, { Text(e, fontSize = 18.sp) }) }
-                }
-            }
-        },
-        confirmButton = { Button(onClick = { onSave(name, emoji) }, enabled = name.isNotBlank()) { Text("Guardar") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+private fun MembersSheet(
+    c: SharedCircle,
+    members: List<CircleMember>,
+    byUid: Map<String, UserProfile>,
+    me: String?,
+    onOpenContact: (String) -> Unit,
+) {
+    val cards = members.associateBy { it.uid }
+    Text(
+        "Participantes (${c.memberIds.size})", style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
     )
+    c.memberIds.sortedBy { if (it == me) "" else (byUid[it]?.displayName ?: cards[it]?.firstName ?: "~").lowercase() }
+        .forEach { uid ->
+            val contact = byUid[uid]
+            val card = cards[uid]
+            val name = when {
+                uid == me -> "Tú"
+                contact != null -> contact.displayName
+                else -> card?.firstName?.ifBlank { null } ?: "Miembro"
+            }
+            ListItem(
+                modifier = if (contact != null) Modifier.clickable { onOpenContact(uid) } else Modifier,
+                leadingContent = { Avatar(contact?.photo ?: card?.photo ?: "", name, 40.dp) },
+                headlineContent = { Text(name) },
+                supportingContent = {
+                    Text(
+                        when {
+                            uid == me -> "Quien no es tu contacto solo ve tu nombre y foto"
+                            contact != null -> "Tu contacto · toca para ajustar qué ve de ti"
+                            else -> "No es tu contacto · solo compartís nombre y foto"
+                        },
+                    )
+                },
+                trailingContent = { if (contact != null) Icon(Icons.Default.Tune, "Ajustar") },
+            )
+        }
 }
 
 @Composable
-private fun InviteContactsDialog(candidates: List<UserProfile>, onInvite: (List<String>) -> Unit, onDismiss: () -> Unit) {
+private fun InviteSheet(vm: AppViewModel, c: SharedCircle, contacts: List<UserProfile>, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
     var sel by remember { mutableStateOf(setOf<String>()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Invitar a contactos") },
-        text = {
-            if (candidates.isEmpty()) Text("Todos tus contactos ya están en el círculo. Comparte el código con quien quieras.")
-            else LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                items(candidates, key = { it.uid }) { c ->
-                    val on = c.uid in sel
-                    ListItem(
-                        modifier = Modifier.clickable { sel = if (on) sel - c.uid else sel + c.uid },
-                        leadingContent = { Avatar(c.photo, c.fullName, 36.dp) },
-                        headlineContent = { Text(c.displayName) },
-                        trailingContent = { Checkbox(on, null) },
-                    )
+    val candidates = contacts.filter { it.uid !in c.memberIds }
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Invitar", style = MaterialTheme.typography.titleLarge)
+        if (c.code.isNotBlank()) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Código del círculo", style = MaterialTheme.typography.labelLarge)
+                    Text(c.code, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.headlineSmall)
+                }
+                IconButton(onClick = { clipboard.setText(AnnotatedString(c.code)); vm.toast("Código copiado") }) {
+                    Icon(Icons.Default.ContentCopy, "Copiar")
+                }
+                FilledIconButton(onClick = { Actions.shareText(ctx, "¡Únete a mi círculo «${c.name}» en Círculo! Código: ${c.code}") }) {
+                    Icon(Icons.Default.Share, "Compartir")
                 }
             }
+        }
+        Text("Tus contactos", style = MaterialTheme.typography.titleSmall)
+        if (candidates.isEmpty()) Text(
+            "Todos tus contactos ya están en el círculo. Comparte el código con quien quieras.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        candidates.forEach { p ->
+            val on = p.uid in sel
+            ListItem(
+                modifier = Modifier.clickable { sel = if (on) sel - p.uid else sel + p.uid },
+                leadingContent = { Avatar(p.photo, p.fullName, 36.dp) },
+                headlineContent = { Text(p.displayName) },
+                trailingContent = { Checkbox(on, null) },
+            )
+        }
+        if (candidates.isNotEmpty()) Button(
+            onClick = { vm.inviteToCircle(c.id, sel.toList()); onDone() },
+            enabled = sel.isNotEmpty(), modifier = Modifier.fillMaxWidth(),
+        ) { Text("Invitar (${sel.size})") }
+    }
+}
+
+/** Foto, nombre oficial (lo ven todos) y mi nombre para el círculo (solo yo). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EditCircleDialog(
+    c: SharedCircle,
+    s: CircleSettings,
+    onSave: (name: String, emoji: String, photo: String, alias: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    var name by remember { mutableStateOf(c.name) }
+    var emoji by remember { mutableStateOf(c.emoji) }
+    var photo by remember { mutableStateOf(c.photo) }
+    var alias by remember { mutableStateOf(s.alias) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) com.circulo.app.util.Images.uriToBase64(ctx, uri)?.let { photo = it }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Foto y nombre") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircleAvatar(photo, emoji, 72.dp, Modifier.clickable {
+                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    })
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        TextButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                            Text("Cambiar foto")
+                        }
+                        if (photo.isNotBlank()) TextButton(onClick = { photo = "" }) { Text("Quitar foto") }
+                    }
+                }
+                Text("Nombre oficial (lo ven todos)", style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(name, { name = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CircleEmojis.forEach { e -> FilterChip(emoji == e, { emoji = e }, { Text(e, fontSize = 18.sp) }) }
+                }
+                Text("Tu nombre para el círculo (solo lo ves tú)", style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(
+                    alias, { alias = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(name) },
+                )
+            }
         },
-        confirmButton = { Button(onClick = { onInvite(sel.toList()) }, enabled = sel.isNotEmpty()) { Text("Invitar (${sel.size})") } },
+        confirmButton = { Button(onClick = { onSave(name.trim(), emoji, photo, alias.trim()) }, enabled = name.isNotBlank()) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }

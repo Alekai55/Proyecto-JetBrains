@@ -91,8 +91,9 @@ service cloud.firestore {
         && validCircleName(request.resource.data);
 
       allow update: if
-        // Renombrar (cualquier miembro)
-        (member() && changed().hasOnly(['name', 'emoji']) && validCircleName(request.resource.data))
+        // Renombrar y cambiar la foto (cualquier miembro)
+        (member() && changed().hasOnly(['name', 'emoji', 'photo']) && validCircleName(request.resource.data)
+          && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() < 150000)))
         // Guardar el código recién reservado (una sola vez)
         || (member() && changed().hasOnly(['code']) && resource.data.code == '')
         // Activar al llegar a 3 (nunca se desactiva)
