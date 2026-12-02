@@ -132,7 +132,17 @@ class AppViewModel : ViewModel() {
     fun signIn(email: String, pass: String) = run { repo.signIn(email, pass); null }
     fun signUp(email: String, pass: String) = run { repo.signUp(email, pass); null }
     fun resetPassword(email: String) = run("Te hemos enviado un correo para cambiar la contraseña") { repo.resetPassword(email); null }
-    fun signOut() = repo.signOut()
+    fun signInWithGoogle(idToken: String) = run { repo.signInWithGoogle(idToken); null }
+    fun signOut() {
+        repo.signOut()
+        // Olvidar la cuenta de Google elegida para que la próxima vez pregunte
+        viewModelScope.launch {
+            runCatching {
+                androidx.credentials.CredentialManager.create(ServiceLocator.appContext)
+                    .clearCredentialState(androidx.credentials.ClearCredentialStateRequest())
+            }
+        }
+    }
 
     // ---- Perfil ----
     fun saveProfile(p: UserProfile, onDone: () -> Unit = {}) = run("Perfil actualizado ✅") {

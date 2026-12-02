@@ -18,7 +18,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalContext
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.circulo.app.ui.AppViewModel
+import com.circulo.app.ui.components.ComingSoonDialog
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.launch
 
 @Composable
 fun AuthScreen(vm: AppViewModel) {
@@ -28,6 +37,28 @@ fun AuthScreen(vm: AppViewModel) {
     var show by remember { mutableStateOf(false) }
     val busy by vm.busy.collectAsStateWithLifecycle()
     val valid = email.contains("@") && pass.length >= 6
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var soon by remember { mutableStateOf<String?>(null) }
+
+    /** Credential Manager → idToken de Google → Firebase Auth. */
+    fun google() = scope.launch {
+        // El id de cliente web lo genera el plugin de Google Services a partir de google-services.json
+        val resId = ctx.resources.getIdentifier("default_web_client_id", "string", ctx.packageName)
+        if (resId == 0) {
+            vm.toast("Falta activar Google en Firebase y actualizar google-services.json")
+            return@launch
+        }
+        runCatching {
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(GetSignInWithGoogleOption.Builder(ctx.getString(resId)).build())
+                .build()
+            val cred = CredentialManager.create(ctx).getCredential(ctx, request).credential
+            if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                vm.signInWithGoogle(GoogleIdTokenCredential.createFrom(cred.data).idToken)
+            } else vm.toast("No se pudo iniciar sesión con Google")
+        }.onFailure { if (it !is GetCredentialCancellationException) vm.toast("No se pudo iniciar sesión con Google") }
+    }
 
     Column(
         Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -66,11 +97,36 @@ fun AuthScreen(vm: AppViewModel) {
             if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             else Text(if (register) "Crear cuenta" else "Entrar")
         }
+        Spacer(Modifier.height(16.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HorizontalDivider(Modifier.weight(1f))
+            Text("  o continúa con  ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HorizontalDivider(Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(onClick = { google() }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Text("G", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(10.dp)); Text("Continuar con Google")
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { soon = "Apple" }, modifier = Modifier.weight(1f)) { Text("🍎 Apple") }
+            OutlinedButton(onClick = { soon = "Microsoft" }, modifier = Modifier.weight(1f)) { Text("⊞ Microsoft") }
+        }
+        Spacer(Modifier.height(8.dp))
         TextButton(onClick = { register = !register }) {
             Text(if (register) "Ya tengo cuenta" else "¿Nuevo? Crea tu cuenta")
         }
         if (!register) TextButton(onClick = { vm.resetPassword(email) }, enabled = email.contains("@")) {
             Text("He olvidado la contraseña")
         }
+    }
+    soon?.let { provider ->
+        ComingSoonDialog(
+            "🔐", "Iniciar sesión con $provider",
+            "Podrás entrar con tu cuenta de $provider sin crear otra contraseña.",
+            listOf("Misma cuenta en Android, iOS y web", "Se vincula con tu cuenta actual si usas el mismo correo"),
+            onDismiss = { soon = null },
+        )
     }
 }

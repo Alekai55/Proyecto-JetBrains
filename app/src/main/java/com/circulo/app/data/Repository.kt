@@ -2,6 +2,7 @@ package com.circulo.app.data
 
 import com.circulo.app.util.Weeks
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -43,6 +44,10 @@ class Repository(
 
     suspend fun signIn(email: String, pass: String) { auth.signInWithEmailAndPassword(email.trim(), pass).await() }
     suspend fun signUp(email: String, pass: String) { auth.createUserWithEmailAndPassword(email.trim(), pass).await() }
+    /** Inicio de sesión con Google: el idToken viene de Credential Manager. */
+    suspend fun signInWithGoogle(idToken: String) {
+        auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+    }
     suspend fun resetPassword(email: String) { auth.sendPasswordResetEmail(email.trim()).await() }
     fun signOut() = auth.signOut()
 
