@@ -1,5 +1,11 @@
 package com.circulo.app.ui.groups
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import com.circulo.app.ui.components.ExpandableSection
+import com.circulo.app.ui.privacy.TemplatePicker
+import com.circulo.app.util.Images
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,7 +67,7 @@ fun GroupsScreen(
     val entries = remember(groups, shared, sharedSettings, contacts) {
         val priv = groups.map { g ->
             val ms = g.memberIds.mapNotNull { byUid[it] }
-            CircleEntry("p:" + g.id, g.emoji, g.name, ms.map { it.photo to it.fullName }, g.memberIds.size, shared = false)
+            CircleEntry("p:" + g.id, g.emoji, g.name, ms.map { it.photo to it.fullName }, g.memberIds.size, shared = false, photo = g.photo)
         }
         val shr = shared.map { c ->
             val ms = c.memberIds.mapNotNull { byUid[it] }
@@ -155,6 +161,10 @@ fun GroupsScreen(
     if (joining) JoinByCodeDialog(vm, onDismiss = { joining = false })
 }
 
+/**
+ * Crear / editar un círculo privado:
+ * foto o icono → nombre → botón "Plantillas" → botón "Qué ve este círculo de ti" → miembros.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GroupEditScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
@@ -165,10 +175,17 @@ fun GroupEditScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
         mutableStateOf(existing ?: ContactGroup(categories = CircleTemplate.CLOSE.categories.map { it.id }))
     }
     var confirmDelete by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) Images.uriToBase64(ctx, uri)?.let { g = g.copy(photo = it) }
+    }
+    fun pickPhoto() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    val selected = g.categories.mapNotNull { Category.of(it) }.toSet()
+    val setCats: (Set<Category>) -> Unit = { set -> g = g.copy(categories = Category.entries.filter { it in set }.map { it.id }) }
 
     Scaffold(
         topBar = {
-            BackTopBar(if (id.isBlank()) "Nuevo grupo" else "Editar grupo", onBack) {
+            BackTopBar(if (id.isBlank()) "Nuevo círculo" else "Editar círculo", onBack) {
                 if (id.isNotBlank()) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Eliminar") }
             }
         },
@@ -181,22 +198,57 @@ fun GroupEditScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
             }
         },
     ) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(
+            Modifier.padding(pad), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Foto o icono + nombre
             item {
-                OutlinedTextField(g.name, { g = g.copy(name = it) }, label = { Text("Nombre del grupo") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(12.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Emojis.forEach { e -> FilterChip(g.emoji == e, { g = g.copy(emoji = e) }, { Text(e, fontSize = 18.sp) }) }
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box {
+                        CircleAvatar(g.photo, g.emoji, 120.dp, Modifier.clickable { pickPhoto() })
+                        SmallFloatingActionButton(onClick = { pickPhoto() }, modifier = Modifier.align(Alignment.BottomEnd)) {
+                            Icon(Icons.Default.PhotoCamera, "Cambiar foto")
+                        }
+                    }
+                    if (g.photo.isNotBlank()) TextButton(onClick = { g = g.copy(photo = "") }) { Text("Quitar foto y usar icono") }
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Emojis.forEach { e -> FilterChip(g.emoji == e, { g = g.copy(emoji = e) }, { Text(e, fontSize = 18.sp) }) }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        g.name, { g = g.copy(name = it.take(40)) }, label = { Text("Nombre del círculo") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-                Spacer(Modifier.height(16.dp))
-                Text("Qué ven de ti", style = MaterialTheme.typography.titleSmall)
-                CategoryPicker(
-                    selected = g.categories.mapNotNull { Category.of(it) }.toSet(),
-                    onChange = { set -> g = g.copy(categories = Category.entries.filter { it in set }.map { it.id }) },
+            }
+            // Botones desplegables
+            item { TemplatePicker(selected, setCats) }
+            item {
+                ExpandableSection(
+                    emoji = "👁️",
+                    title = "Qué ve este círculo de ti",
+                    subtitle = "${selected.size} de ${Category.entries.size} categorías · lo básico siempre",
+                ) {
+                    Column(Modifier.padding(horizontal = 8.dp)) {
+                        CategoryPicker(selected, setCats, showTemplates = false)
+                    }
+                }
+            }
+            // Miembros
+            item {
+                Text(
+                    "Miembros (${g.memberIds.size})", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
-                Spacer(Modifier.height(16.dp))
-                Text("Miembros (${g.memberIds.size})", style = MaterialTheme.typography.titleSmall)
+                if (contacts.isEmpty()) Text(
+                    "Aún no tienes contactos para añadir.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             items(contacts, key = { it.uid }) { c ->
                 val checked = c.uid in g.memberIds
@@ -215,7 +267,7 @@ fun GroupEditScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
         title = { Text("¿Eliminar «${g.name}»?") },
-        text = { Text("Los contactos no se borran, solo el grupo.") },
+        text = { Text("Los contactos no se borran, solo el círculo.") },
         confirmButton = { TextButton(onClick = { vm.deleteGroup(id); confirmDelete = false; onBack() }) { Text("Eliminar") } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } },
     )

@@ -82,6 +82,8 @@ data class ContactGroup(
     @DocumentId val id: String = "",
     val name: String = "",
     val emoji: String = "👥",
+    /** Foto del círculo (JPEG Base64). Vacía = se muestra el emoji. */
+    val photo: String = "",
     val memberIds: List<String> = emptyList(),
     /** Categorías que ven los miembros. Por defecto todas (los grupos antiguos lo veían todo). */
     val categories: List<String> = Category.ALL_IDS,
