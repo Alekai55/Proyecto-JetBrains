@@ -1,10 +1,13 @@
 package com.circulo.app.ui.privacy
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,23 +20,51 @@ import com.circulo.app.data.*
 import com.circulo.app.ui.AppViewModel
 import com.circulo.app.ui.components.Avatar
 import com.circulo.app.ui.components.BackTopBar
+import com.circulo.app.ui.components.ExpandableSection
 import com.circulo.app.ui.components.SectionCard
 import com.circulo.app.ui.contacts.ProfileDetails
 import com.circulo.app.ui.contacts.ProfileHeader
+
+/**
+ * Botón "Plantillas" desplegable: cada plantilla con su icono y lo que muestra.
+ * Marca la plantilla que coincide con la selección actual.
+ */
+@Composable
+fun TemplatePicker(selected: Set<Category>, onChange: (Set<Category>) -> Unit) {
+    val current = CircleTemplate.entries.firstOrNull { it.categories == selected }
+    ExpandableSection(
+        emoji = current?.emoji ?: "🧩",
+        title = "Plantillas",
+        subtitle = current?.let { "Ahora: ${it.label}" } ?: "Personalizado · elige una para empezar",
+    ) {
+        CircleTemplate.entries.forEach { t ->
+            val on = t == current
+            ListItem(
+                modifier = Modifier.clickable { onChange(t.categories) },
+                leadingContent = {
+                    Box(
+                        Modifier.size(44.dp).background(
+                            if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                            CircleShape,
+                        ),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(t.emoji, style = MaterialTheme.typography.titleLarge) }
+                },
+                headlineContent = { Text(t.label) },
+                supportingContent = { Text(t.description) },
+                trailingContent = { if (on) Icon(Icons.Default.Check, "Seleccionada", tint = MaterialTheme.colorScheme.primary) },
+                colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+            )
+        }
+    }
+}
 
 /** Interruptores de categorías (editar círculo, valor por defecto). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CategoryPicker(selected: Set<Category>, onChange: (Set<Category>) -> Unit, showTemplates: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (showTemplates) {
-            Text("Plantillas", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CircleTemplate.entries.forEach { t ->
-                    AssistChip(onClick = { onChange(t.categories) }, label = { Text(t.label) })
-                }
-            }
-        }
+        if (showTemplates) TemplatePicker(selected, onChange)
         Text(
             "Lo básico (nombre, foto y estado) lo ven siempre todos tus contactos.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

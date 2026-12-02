@@ -66,11 +66,11 @@ fun UserProfile.visibleTo(cats: Set<Category>): UserProfile =
     cats.fold(basicOnly()) { acc, c -> c.merge(acc, this) }
 
 /** Plantillas al crear un círculo. */
-enum class CircleTemplate(val label: String, val categories: Set<Category>) {
-    FAMILY("Familia", Category.entries.toSet()),
-    CLOSE("Amigos cercanos", Category.entries.toSet() - Category.HOME),
-    WORK("Trabajo", setOf(Category.CONTACT, Category.WORK, Category.BIRTHDAY)),
-    ACQUAINTANCES("Conocidos", emptySet()),
+enum class CircleTemplate(val label: String, val emoji: String, val description: String, val categories: Set<Category>) {
+    FAMILY("Familia", "👨‍👩‍👧", "Lo ven todo", Category.entries.toSet()),
+    CLOSE("Amigos cercanos", "🤝", "Todo menos tu casa", Category.entries.toSet() - Category.HOME),
+    WORK("Trabajo", "💼", "Contacto, trabajo y cumpleaños", setOf(Category.CONTACT, Category.WORK, Category.BIRTHDAY)),
+    ACQUAINTANCES("Conocidos", "👋", "Solo lo básico", emptySet()),
 }
 
 /** Ajustes de privacidad del dueño (`users/{uid}/private/privacy`, solo él lo lee). */
