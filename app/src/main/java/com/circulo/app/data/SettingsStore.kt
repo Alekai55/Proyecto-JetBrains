@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
+/** Cómo se muestran los círculos en Mis Círculos. */
+enum class CirclesView(val label: String) { DIAL("Dial"), GRID("Tarjetas"), LIST("Lista") }
+
 enum class ThemeMode(val label: String) { SYSTEM("Sistema"), LIGHT("Claro"), DARK("Oscuro") }
 
 data class AppSettings(
@@ -19,6 +22,7 @@ data class AppSettings(
     val notifyBirthdays: Boolean = true,
     val weeklyReminder: Boolean = true,
     val showNavLabels: Boolean = true,
+    val circlesView: CirclesView = CirclesView.DIAL,
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -34,6 +38,7 @@ class SettingsStore(private val context: Context) {
         val nBirth = booleanPreferencesKey("n_birth")
         val weekly = booleanPreferencesKey("weekly")
         val navLabels = booleanPreferencesKey("nav_labels")
+        val circlesView = stringPreferencesKey("circles_view")
         val lastCheck = longPreferencesKey("last_check")
         val lastBirthdayDay = stringPreferencesKey("last_bday_day")
     }
@@ -49,6 +54,7 @@ class SettingsStore(private val context: Context) {
             notifyBirthdays = p[K.nBirth] ?: true,
             weeklyReminder = p[K.weekly] ?: true,
             showNavLabels = p[K.navLabels] ?: true,
+            circlesView = runCatching { CirclesView.valueOf(p[K.circlesView] ?: "") }.getOrDefault(CirclesView.DIAL),
         )
     }
 
@@ -64,6 +70,7 @@ class SettingsStore(private val context: Context) {
             p[K.nBirth] = new.notifyBirthdays
             p[K.weekly] = new.weeklyReminder
             p[K.navLabels] = new.showNavLabels
+            p[K.circlesView] = new.circlesView.name
         }
     }
 

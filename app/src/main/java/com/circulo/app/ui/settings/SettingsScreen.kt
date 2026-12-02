@@ -25,6 +25,7 @@ import com.circulo.app.ui.AppViewModel
 import com.circulo.app.ui.components.SectionCard
 import com.circulo.app.ui.theme.Palettes
 import com.circulo.app.data.Category
+import com.circulo.app.data.CirclesView
 import com.circulo.app.ui.privacy.CategoryPicker
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -70,6 +71,17 @@ fun SettingsScreen(vm: AppViewModel) {
                                     Text(a.name, style = MaterialTheme.typography.labelSmall)
                                 }
                             }
+                        }
+                    }
+                    Text("Vista de Mis Círculos", style = MaterialTheme.typography.labelLarge)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        CirclesView.entries.forEachIndexed { i, v ->
+                            SegmentedButton(
+                                selected = s.circlesView == v,
+                                onClick = { vm.updateSettings { it.copy(circlesView = v) } },
+                                shape = SegmentedButtonDefaults.itemShape(i, CirclesView.entries.size),
+                                icon = {},
+                            ) { Text(listOf("☎️", "▦", "☰")[i] + " " + v.label) }
                         }
                     }
                     Text("Tamaño del texto: ${(s.fontScale * 100).toInt()} %", style = MaterialTheme.typography.labelLarge)

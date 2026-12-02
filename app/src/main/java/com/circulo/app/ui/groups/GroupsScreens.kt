@@ -3,6 +3,14 @@ package com.circulo.app.ui.groups
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.circulo.app.data.CirclesView
+import com.circulo.app.data.displayName
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -39,15 +47,34 @@ fun GroupsScreen(
     onCreateShared: () -> Unit,
     onOpenShared: (String) -> Unit,
 ) {
+    val groups by vm.groups.collectAsStateWithLifecycle()
+    val contacts by vm.contacts.collectAsStateWithLifecycle()
     val shared by vm.sharedCircles.collectAsStateWithLifecycle()
     val sharedSettings by vm.circleSettings.collectAsStateWithLifecycle()
     val invites by vm.circleInvites.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
     var newMenu by remember { mutableStateOf(false) }
     var joining by remember { mutableStateOf(false) }
-    val groups by vm.groups.collectAsStateWithLifecycle()
-    val contacts by vm.contacts.collectAsStateWithLifecycle()
-    val ctx = LocalContext.current
     val byUid = contacts.associateBy { it.uid }
+
+    // Privados y compartidos juntos, ordenados por nombre
+    val entries = remember(groups, shared, sharedSettings, contacts) {
+        val priv = groups.map { g ->
+            val ms = g.memberIds.mapNotNull { byUid[it] }
+            CircleEntry("p:" + g.id, g.emoji, g.name, ms.map { it.photo to it.fullName }, g.memberIds.size, shared = false)
+        }
+        val shr = shared.map { c ->
+            val ms = c.memberIds.mapNotNull { byUid[it] }
+            CircleEntry(
+                "s:" + c.id, c.emoji, c.displayName(sharedSettings[c.id]), ms.map { it.photo to it.fullName },
+                c.memberIds.size, shared = true, pending = c.pending, missing = c.missingToActivate,
+            )
+        }
+        (shr + priv).sortedBy { it.name.lowercase() }
+    }
+    val open: (CircleEntry) -> Unit = { e ->
+        if (e.key.startsWith("s:")) onOpenShared(e.key.removePrefix("s:")) else onEdit(e.key.removePrefix("p:"))
+    }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Mis Círculos") }) },
@@ -74,69 +101,54 @@ fun GroupsScreen(
             }
         },
     ) { pad ->
-        LazyColumn(
-            Modifier.padding(pad), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (invites.isNotEmpty()) {
-                item { Text("📨 Invitaciones", style = MaterialTheme.typography.titleMedium) }
-                items(invites, key = { "i" + it.id }) { CircleInviteCard(vm, it) }
-            }
-            if (shared.isNotEmpty()) {
-                item { Text("🫂 Compartidos", style = MaterialTheme.typography.titleMedium) }
-                items(shared, key = { "s" + it.id }) { c -> SharedCircleCard(c, sharedSettings[c.id]) { onOpenShared(c.id) } }
-            }
-            if (groups.isNotEmpty() && (shared.isNotEmpty() || invites.isNotEmpty())) item {
-                Text("🔒 Privados", style = MaterialTheme.typography.titleMedium)
-            }
-            if (groups.isEmpty() && shared.isEmpty()) item {
-                EmptyState("🫂", "Organiza a tu gente", "Crea grupos como Familia o Amigos y añádelos como widget en tu pantalla de inicio.") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Presets.forEach { (e, n) ->
-                            AssistChip(onClick = { vm.saveGroup(ContactGroup(name = n, emoji = e)) }, label = { Text("$e $n") })
-                        }
-                    }
+        val header: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (invites.isNotEmpty()) {
+                    Text("📨 Invitaciones", style = MaterialTheme.typography.titleMedium)
+                    invites.forEach { CircleInviteCard(vm, it) }
                 }
-            }
-            items(groups, key = { it.id }) { g ->
-                val members = g.memberIds.mapNotNull { byUid[it] }
-                ElevatedCard(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(g.emoji, fontSize = 24.sp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(g.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        Text("${members.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        IconButton(onClick = { onEdit(g.id) }) { Icon(Icons.Default.Edit, "Editar") }
-                    }
-                    if (members.isEmpty()) {
-                        Text("Sin miembros todavía", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else LazyRow(
-                        contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(members, key = { it.uid }) { m ->
-                            Column(
-                                Modifier.width(72.dp).clickable { onOpenContact(m.uid) },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Box {
-                                    Avatar(m.photo, m.fullName, 56.dp)
-                                    if (m.phone.isNotBlank()) SmallFloatingActionButton(
-                                        onClick = { Actions.call(ctx, m.phone) },
-                                        modifier = Modifier.size(26.dp).align(Alignment.BottomEnd),
-                                    ) { Icon(Icons.Default.Call, "Llamar", Modifier.size(14.dp)) }
-                                }
-                                Text(m.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                if (entries.isEmpty()) {
+                    EmptyState("🫂", "Organiza a tu gente", "Crea un círculo compartido con tu grupo o uno privado para clasificar a tus contactos.") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Presets.forEach { (e, n) ->
+                                AssistChip(onClick = { vm.saveGroup(ContactGroup(name = n, emoji = e)) }, label = { Text("$e $n") })
                             }
                         }
                     }
                 }
             }
-            if (groups.isNotEmpty()) item {
-                Text(
-                    "💡 Mantén pulsado en tu pantalla de inicio → Widgets → Círculo para tener un grupo a mano.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        }
+        val contentPad = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp)
+
+        when (settings.circlesView) {
+            CirclesView.DIAL -> Column(
+                Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPad),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                header()
+                if (entries.isNotEmpty()) {
+                    CircleDial(entries, open, Modifier.widthIn(max = 420.dp).padding(8.dp))
+                    Text(
+                        "Gira el dial o toca un círculo · toca el centro para abrirlo",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            CirclesView.GRID -> LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.padding(pad).fillMaxSize(),
+                contentPadding = contentPad,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) { header() }
+                gridItems(entries, key = { it.key }) { e -> CircleGridCard(e) { open(e) } }
+            }
+            CirclesView.LIST -> LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = contentPad) {
+                item { header() }
+                items(entries, key = { it.key }) { e -> CircleListRow(e) { open(e) } }
             }
         }
     }
