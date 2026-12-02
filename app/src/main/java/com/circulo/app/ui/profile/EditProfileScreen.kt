@@ -23,6 +23,7 @@ import com.circulo.app.data.Pet
 import com.circulo.app.data.Relationship
 import com.circulo.app.data.UserProfile
 import com.circulo.app.ui.AppViewModel
+import com.circulo.app.ui.components.StatusPicker
 import com.circulo.app.ui.components.Avatar
 import com.circulo.app.ui.components.BackTopBar
 import com.circulo.app.ui.components.SectionCard
@@ -97,7 +98,7 @@ fun EditProfileScreen(vm: AppViewModel, onboarding: Boolean, onDone: () -> Unit,
                     Field("Nombre *", p.firstName, { p = p.copy(firstName = it) }, Icons.Default.Person, cap = true)
                     Field("Apellidos", p.lastName, { p = p.copy(lastName = it) }, null, cap = true)
                     Field("¿Cómo te gusta que te llamen?", p.alias, { p = p.copy(alias = it) }, Icons.Default.Face, cap = true)
-                    Field("Estado (ej. De vacaciones 🏖️)", p.status, { p = p.copy(status = it) }, Icons.Default.EmojiEmotions)
+                    StatusPicker(p.status) { p = p.copy(status = it) }
                     OutlinedTextField(
                         value = Birthdays.pretty(p.birthday).let { if (it.isBlank()) "" else "$it de ${p.birthday.take(4)}" },
                         onValueChange = {}, readOnly = true, label = { Text("Cumpleaños") },
