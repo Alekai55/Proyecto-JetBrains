@@ -49,19 +49,30 @@ class AppViewModel : ViewModel() {
 
     val contacts = repo.contactsFlow().state(emptyList())
     val privacy = repo.privacyFlow().state(PrivacySettings())
+    val sharedCircles = repo.sharedCirclesFlow().state(emptyList())
+    val circleSettings = repo.circleSettingsFlow().state(emptyMap())
+    val circleInvites = repo.circleInvitesFlow().state(emptyList())
 
     init {
         // Recalcula y publica quién ve cada categoría cuando cambian contactos, círculos o privacidad
         // (también cubre cuando otra persona acepta mi solicitud). Solo escribe lo que cambia.
         viewModelScope.launch {
             authState.filter { it == AuthState.Ready }.take(1).collect()
-            combine(repo.contactIdsFlow(), repo.groupsFlow(), repo.privacyFlow()) { a, b, c -> Triple(a, b, c) }
+            combine(
+                repo.contactIdsFlow(), repo.groupsFlow(), repo.privacyFlow(),
+                repo.sharedCirclesFlow(), repo.circleSettingsFlow(),
+            ) { a, b, c, d, e -> listOf(a, b, c, d, e) }
                 .debounce(1_500)
                 .collectLatest { runCatching { repo.syncShared() } }
         }
     }
     val groups = repo.groupsFlow().state(emptyList())
     val requests = repo.incomingRequestsFlow().state(emptyList())
+
+    /** Círculos privados + compartidos activos (con lo que yo muestro en cada uno) para calcular permisos. */
+    val privacyGroups: StateFlow<List<ContactGroup>> =
+        combine(groups, sharedCircles, circleSettings) { g, s, cs -> privacyGroups(repo.uid, g, s, cs) }
+            .state(emptyList())
 
     /** Lo que mis contactos han visto/jugado/leído esta semana, agrupado por título. */
     val trends: StateFlow<List<MediaTrend>> = contacts.map { list ->

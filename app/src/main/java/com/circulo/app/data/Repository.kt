@@ -3,6 +3,7 @@ package com.circulo.app.data
 import com.circulo.app.util.Weeks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
@@ -25,6 +26,7 @@ import kotlinx.coroutines.tasks.await
  *  users/{uid}/events/{id}         novedades (+ categoría y readers)
  *  codes/{code}                    código para agregar -> uid
  *  requests/{from_to}              solicitudes pendientes
+ *  circles/…, circleCodes/…, circleInvites/…  círculos compartidos (ver SharedCircles.kt)
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Repository(
@@ -108,7 +110,7 @@ class Repository(
             fullRef.set(full).await()
             migrate = true
         }
-        val readers = PrivacyResolver.readers(contactIds(), groups(), privacy())
+        val readers = PrivacyResolver.readers(contactIds(), allPrivacyGroups(), privacy())
         val existing = user(myUid).collection("fields").get().await().documents.associateBy { it.id }
         val batch = db.batch()
         var writes = 0
@@ -144,7 +146,7 @@ class Repository(
         val ids = runCatching { contactIds() }.getOrDefault(emptyList())
         val readers = PrivacyResolver.readers(
             ids,
-            runCatching { groups() }.getOrDefault(emptyList()),
+            runCatching { allPrivacyGroups() }.getOrDefault(emptyList()),
             runCatching { privacy() }.getOrDefault(PrivacySettings()),
         )
         val batch = db.batch()
@@ -156,6 +158,7 @@ class Repository(
             if (r.isNotEmpty()) batch.set(user(myUid).collection("events").document(), e.copy(readers = r))
         }
         batch.commit().await()
+        runCatching { refreshMyCircleCards(toSave) }
         syncShared()
     }
 
@@ -372,5 +375,193 @@ class Repository(
             .orderBy("at", Query.Direction.DESCENDING)
             .limit(150).get().await()
             .toObjects(FeedEvent::class.java)
+    }
+
+    // ---------- Círculos compartidos ----------
+
+    private fun circles() = db.collection("circles")
+    private fun circle(id: String) = circles().document(id)
+    private fun circleSettingsCol(me: String) = user(me).collection("circleSettings")
+
+    fun sharedCirclesFlow(): Flow<List<SharedCircle>> = authState.flatMapLatest { u ->
+        if (u == null) flowOf(emptyList())
+        else circles().whereArrayContains("memberIds", u).snapshots()
+            .map { s -> s.toObjects(SharedCircle::class.java).sortedBy { it.name.lowercase() } }
+            .catch { emit(emptyList()) }
+    }
+
+    fun circleSettingsFlow(): Flow<Map<String, CircleSettings>> = authState.flatMapLatest { u ->
+        if (u == null) flowOf(emptyMap())
+        else circleSettingsCol(u).snapshots()
+            .map { s -> s.toObjects(CircleSettings::class.java).associateBy { it.circleId } }
+            .catch { emit(emptyMap()) }
+    }
+
+    fun circleMembersFlow(cid: String): Flow<List<CircleMember>> =
+        circle(cid).collection("members").snapshots()
+            .map { it.toObjects(CircleMember::class.java) }
+            .catch { emit(emptyList()) }
+
+    fun circleInvitesFlow(): Flow<List<CircleInvite>> = authState.flatMapLatest { u ->
+        if (u == null) flowOf(emptyList())
+        else db.collection("circleInvites").whereEqualTo("toUid", u).snapshots()
+            .map { s -> s.toObjects(CircleInvite::class.java).sortedByDescending { it.createdAt } }
+            .catch { emit(emptyList()) }
+    }
+
+    private suspend fun sharedCircles(): List<SharedCircle> {
+        val me = uid ?: return emptyList()
+        return circles().whereArrayContains("memberIds", me).get().await().toObjects(SharedCircle::class.java)
+    }
+
+    private suspend fun circleSettings(): Map<String, CircleSettings> {
+        val me = uid ?: return emptyMap()
+        return circleSettingsCol(me).get().await().toObjects(CircleSettings::class.java).associateBy { it.circleId }
+    }
+
+    /** Círculos privados + compartidos activos, como grupos para el cálculo de privacidad. */
+    suspend fun allPrivacyGroups(): List<ContactGroup> = privacyGroups(
+        uid,
+        groups(),
+        runCatching { sharedCircles() }.getOrDefault(emptyList()),
+        runCatching { circleSettings() }.getOrDefault(emptyMap()),
+    )
+
+    private fun cardOf(p: UserProfile) = mapOf("firstName" to p.firstName, "photo" to p.photo)
+
+    private suspend fun refreshMyCircleCards(p: UserProfile) {
+        val me = uid ?: return
+        val list = sharedCircles()
+        if (list.isEmpty()) return
+        val batch = db.batch()
+        list.forEach { batch.set(circle(it.id).collection("members").document(me), cardOf(p)) }
+        batch.commit().await()
+    }
+
+    /** Crea el círculo (pendiente), reserva su código y envía las invitaciones. Devuelve el id. */
+    suspend fun createSharedCircle(name: String, emoji: String, categories: List<String>, invite: List<String>): String {
+        val me = requireNotNull(uid)
+        val profile = myFullProfile() ?: error("Perfil no cargado")
+        val ref = circles().document()
+        db.batch()
+            .set(ref, SharedCircle(name = name.trim(), emoji = emoji, memberIds = listOf(me), createdBy = me, createdAt = System.currentTimeMillis()))
+            .set(ref.collection("members").document(me), cardOf(profile))
+            .set(circleSettingsCol(me).document(ref.id), CircleSettings(categories = categories))
+            .commit().await()
+        val code = reserveCircleCode(ref.id, name.trim(), emoji)
+        ref.update("code", code).await()
+        inviteToCircle(ref.id, invite)
+        return ref.id
+    }
+
+    private suspend fun reserveCircleCode(cid: String, name: String, emoji: String): String {
+        val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        repeat(10) {
+            val code = (1..6).map { alphabet.random() }.joinToString("")
+            val ref = db.collection("circleCodes").document(code)
+            val ok = db.runTransaction { tx ->
+                if (tx.get(ref).exists()) false else { tx.set(ref, CircleCode(cid, name, emoji)); true }
+            }.await()
+            if (ok) return code
+        }
+        error("No se pudo generar el código del círculo")
+    }
+
+    suspend fun inviteToCircle(cid: String, uids: List<String>) {
+        val me = requireNotNull(uid)
+        if (uids.isEmpty()) return
+        val c = circle(cid).get().await().toObject(SharedCircle::class.java) ?: error("El círculo ya no existe")
+        val myName = myFullProfile()?.displayName.orEmpty()
+        val batch = db.batch()
+        uids.filter { it != me && it !in c.memberIds }.forEach { to ->
+            batch.set(
+                db.collection("circleInvites").document("${cid}_$to"),
+                CircleInvite(
+                    circleId = cid, circleName = c.name, circleEmoji = c.emoji,
+                    fromUid = me, fromName = myName, toUid = to, createdAt = System.currentTimeMillis(),
+                ),
+            )
+        }
+        batch.commit().await()
+    }
+
+    /** Vista previa de un código antes de unirse. */
+    suspend fun circleByCode(raw: String): Pair<String, CircleCode> {
+        val code = raw.trim().uppercase()
+        val c = db.collection("circleCodes").document(code).get().await().toObject(CircleCode::class.java)
+            ?: error("No existe ningún círculo con el código $code")
+        return code to c
+    }
+
+    suspend fun acceptCircleInvite(inv: CircleInvite, categories: List<String>) {
+        try {
+            join(inv.circleId, joinCode = null, categories = categories)
+        } finally {
+            runCatching { db.collection("circleInvites").document(inv.id).delete().await() }
+        }
+    }
+
+    suspend fun rejectCircleInvite(inv: CircleInvite) {
+        db.collection("circleInvites").document(inv.id).delete().await()
+    }
+
+    suspend fun joinByCode(raw: String, categories: List<String>) {
+        val (code, c) = circleByCode(raw)
+        join(c.circleId, joinCode = code, categories = categories)
+    }
+
+    /**
+     * Unirse: me añado a memberIds (las reglas exigen invitación o el código correcto), creo mi tarjeta
+     * y mis ajustes. Si con mi entrada se llega a 3, el círculo se activa.
+     */
+    private suspend fun join(cid: String, joinCode: String?, categories: List<String>) {
+        val me = requireNotNull(uid)
+        val profile = myFullProfile() ?: error("Perfil no cargado")
+        val ref = circle(cid)
+        val update = mutableMapOf<String, Any>("memberIds" to FieldValue.arrayUnion(me))
+        if (joinCode != null) update["joinCode"] = joinCode
+        try {
+            db.batch()
+                .update(ref, update)
+                .set(ref.collection("members").document(me), cardOf(profile))
+                .set(circleSettingsCol(me).document(cid), CircleSettings(categories = categories))
+                .commit().await()
+        } catch (e: Exception) {
+            error("No se pudo entrar: puede que el círculo ya no exista")
+        }
+        val c = ref.get().await().toObject(SharedCircle::class.java) ?: return
+        if (!c.activated && c.memberIds.size >= SharedCircle.MIN_MEMBERS) ref.update("activated", true).await()
+    }
+
+    /** Nombre oficial (lo puede cambiar cualquier miembro). */
+    suspend fun renameCircle(cid: String, name: String, emoji: String) {
+        val c = circle(cid).get().await().toObject(SharedCircle::class.java) ?: error("El círculo ya no existe")
+        val batch = db.batch().update(circle(cid), mapOf("name" to name.trim(), "emoji" to emoji))
+        if (c.code.isNotBlank()) {
+            batch.update(db.collection("circleCodes").document(c.code), mapOf("name" to name.trim(), "emoji" to emoji))
+        }
+        batch.commit().await()
+    }
+
+    suspend fun saveCircleSettings(s: CircleSettings) {
+        circleSettingsCol(requireNotNull(uid)).document(s.circleId).set(s).await()
+    }
+
+    /** Salir. Si con mi salida queda una sola persona, el círculo se borra para todos. */
+    suspend fun leaveCircle(cid: String) {
+        val me = requireNotNull(uid)
+        val ref = circle(cid)
+        val c = ref.get().await().toObject(SharedCircle::class.java)
+        val batch = db.batch().delete(circleSettingsCol(me).document(cid))
+        if (c == null) { batch.commit().await(); return }
+        if (c.memberIds.size <= 2) {
+            c.memberIds.forEach { batch.delete(ref.collection("members").document(it)) }
+            if (c.code.isNotBlank()) batch.delete(db.collection("circleCodes").document(c.code))
+            batch.delete(ref)
+        } else {
+            batch.update(ref, "memberIds", FieldValue.arrayRemove(me))
+            batch.delete(ref.collection("members").document(me))
+        }
+        batch.commit().await()
     }
 }

@@ -44,6 +44,11 @@ service cloud.firestore {
         allow read, write: if isMe(uid);
       }
 
+      // Alias y categorías que muestro en cada círculo compartido: solo el dueño
+      match /circleSettings/{cid} {
+        allow read, write: if isMe(uid);
+      }
+
       // Datos por categoría con su lista de lectores
       match /fields/{cat} {
         allow read: if isMe(uid) || isReader();
@@ -61,6 +66,83 @@ service cloud.firestore {
         allow create: if isMe(uid) && request.resource.data.ownerUid == uid && validReaders();
         allow delete: if isMe(uid);
       }
+    }
+
+    // ---------- Círculos compartidos ----------
+    // Sin administradores: cualquiera invita y renombra; nadie expulsa; cada uno sale cuando quiere.
+    // Pendiente hasta 3 miembros (activated), se borra al quedar 1.
+    function circlePath(cid) { return /databases/$(database)/documents/circles/$(cid); }
+    function inCircle(cid) { return signedIn() && request.auth.uid in get(circlePath(cid)).data.memberIds; }
+    function inCircleAfter(cid) { return signedIn() && request.auth.uid in getAfter(circlePath(cid)).data.memberIds; }
+    function validCircleName(d) { return d.name is string && d.name.size() > 0 && d.name.size() <= 40 && d.emoji is string && d.emoji.size() <= 16; }
+
+    match /circles/{cid} {
+      function member() { return signedIn() && request.auth.uid in resource.data.memberIds; }
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function newMembers() { return request.resource.data.memberIds; }
+      function me() { return request.auth.uid; }
+
+      allow read: if member();
+      allow create: if signedIn()
+        && request.resource.data.memberIds == [me()]
+        && request.resource.data.createdBy == me()
+        && request.resource.data.activated == false
+        && request.resource.data.code == ''
+        && validCircleName(request.resource.data);
+
+      allow update: if
+        // Renombrar (cualquier miembro)
+        (member() && changed().hasOnly(['name', 'emoji']) && validCircleName(request.resource.data))
+        // Guardar el código recién reservado (una sola vez)
+        || (member() && changed().hasOnly(['code']) && resource.data.code == '')
+        // Activar al llegar a 3 (nunca se desactiva)
+        || (member() && changed().hasOnly(['activated']) && request.resource.data.activated == true && resource.data.memberIds.size() >= 3)
+        // Salir (quedan al menos 2; si quedaría 1 se usa delete)
+        || (member() && changed().hasOnly(['memberIds'])
+            && newMembers().toSet() == resource.data.memberIds.toSet().difference([me()].toSet())
+            && newMembers().size() >= 2)
+        // Unirse: con invitación o sabiendo el código del círculo
+        || (!member() && changed().hasOnly(['memberIds', 'joinCode'])
+            && newMembers().toSet() == resource.data.memberIds.toSet().union([me()].toSet())
+            && newMembers().size() == resource.data.memberIds.size() + 1
+            && (exists(/databases/$(database)/documents/circleInvites/$(cid + '_' + me()))
+                || (request.resource.data.joinCode is string && request.resource.data.joinCode == resource.data.code && resource.data.code != '')));
+
+      // Borrar solo si al salir quedaría una persona (o si estoy solo en uno pendiente)
+      allow delete: if member() && resource.data.memberIds.size() <= 2;
+
+      // Nombre y foto de cada miembro: lo único que ven los que no son contactos
+      match /members/{uid} {
+        allow read: if inCircle(cid);
+        allow create, update: if isMe(uid) && inCircleAfter(cid)
+          && request.resource.data.keys().hasOnly(['firstName', 'photo'])
+          && request.resource.data.firstName is string && request.resource.data.firstName.size() <= 60
+          && request.resource.data.photo is string && request.resource.data.photo.size() < 120000;
+        allow delete: if isMe(uid) || !existsAfter(circlePath(cid));
+      }
+    }
+
+    match /circleCodes/{code} {
+      allow get: if signedIn();
+      allow create: if code.matches('^[A-Z2-9]{6}$') && inCircle(request.resource.data.circleId)
+        && request.resource.data.keys().hasOnly(['circleId', 'name', 'emoji'])
+        && validCircleName(request.resource.data);
+      allow update: if inCircle(resource.data.circleId)
+        && request.resource.data.circleId == resource.data.circleId
+        && validCircleName(request.resource.data);
+      allow delete: if inCircle(resource.data.circleId);
+    }
+
+    match /circleInvites/{iid} {
+      allow get, list: if signedIn() && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+      // create y update (reinvitar sobrescribe la invitación anterior)
+      allow create, update: if signedIn()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid != request.auth.uid
+        && iid == request.resource.data.circleId + '_' + request.resource.data.toUid
+        && inCircle(request.resource.data.circleId)
+        && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 60;
+      allow delete: if signedIn() && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
     }
 
     // Consultas de grupo de colecciones: "todo lo que me comparten mis contactos"

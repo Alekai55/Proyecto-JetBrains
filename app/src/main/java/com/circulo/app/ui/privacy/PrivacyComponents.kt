@@ -53,7 +53,7 @@ fun CategoryPicker(selected: Set<Category>, onChange: (Set<Category>) -> Unit, s
 /** "Qué ve de mí" en la ficha de un contacto: por categoría, heredar / permitir / denegar. */
 @Composable
 fun WhatTheySeeCard(vm: AppViewModel, contact: UserProfile) {
-    val groups by vm.groups.collectAsStateWithLifecycle()
+    val groups by vm.privacyGroups.collectAsStateWithLifecycle()
     val privacy by vm.privacy.collectAsStateWithLifecycle()
 
     SectionCard("Qué ve ${contact.displayName} de ti") {
@@ -110,7 +110,7 @@ private fun sourceText(a: Access): String {
 @Composable
 fun WhoSeesCard(vm: AppViewModel, onPreview: () -> Unit) {
     val contacts by vm.contacts.collectAsStateWithLifecycle()
-    val groups by vm.groups.collectAsStateWithLifecycle()
+    val groups by vm.privacyGroups.collectAsStateWithLifecycle()
     val privacy by vm.privacy.collectAsStateWithLifecycle()
     val ids = contacts.map { it.uid }
     val readers = remember(ids, groups, privacy) { PrivacyResolver.readers(ids, groups, privacy) }
@@ -166,7 +166,7 @@ fun PreviewPickerDialog(vm: AppViewModel, onPick: (String) -> Unit, onDismiss: (
 fun PreviewAsScreen(vm: AppViewModel, contactUid: String, onBack: () -> Unit) {
     val me by vm.myProfile.collectAsStateWithLifecycle()
     val contacts by vm.contacts.collectAsStateWithLifecycle()
-    val groups by vm.groups.collectAsStateWithLifecycle()
+    val groups by vm.privacyGroups.collectAsStateWithLifecycle()
     val privacy by vm.privacy.collectAsStateWithLifecycle()
     val other = contacts.firstOrNull { it.uid == contactUid }
     val p = me ?: return
