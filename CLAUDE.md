@@ -36,6 +36,15 @@ Cómo se decide qué ve un contacto (de más a menos prioridad):
 
 La app recalcula los `readers` (`Repository.syncShared`, disparado desde `AppViewModel`) y solo escribe lo que cambia. Se lee todo con consultas `collectionGroup` por `readers`. Interfaz: editar círculo (plantillas), ficha de contacto ("Qué ve de ti"), Yo ("Quién ve cada dato" y "Ver mi tarjeta como…"), Ajustes → Privacidad. Tests: `app/src/test/.../PrivacyResolverTest.kt`.
 
+## Círculos compartidos (implementado)
+Conviven con los círculos privados (`users/{uid}/groups`, que solo ve su dueño). Modelo en `data/SharedCircles.kt`:
+- `circles/{cid}` (`memberIds`, `code`, `activated`), `circles/{cid}/members/{uid}` (solo nombre y foto), `circleCodes/{code}`, `circleInvites/{cid_toUid}`, `users/{uid}/circleSettings/{cid}` (alias y categorías que muestro, privados).
+- **Sin administradores:** cualquiera invita y cambia el nombre oficial, nadie expulsa. Salir lo borra solo para ti.
+- Queda **pendiente hasta 3 miembros**. Después sigue activo aunque queden 2, y **se borra al quedar 1**.
+- Entre miembros que no son contactos solo se ve **nombre y foto**. Entre contactos, lo que cada uno muestre al círculo (la excepción por persona manda).
+- Los compartidos activos entran en el cálculo de privacidad a través de `privacyGroups()` (`vm.privacyGroups`).
+- Para unirse: invitación desde contactos o código del círculo, aceptando siempre.
+
 ## Identidad visual
 - Logo: persona con órbitas sobre un degradado turquesa → azul marino (`docs/branding/logo-app.jpg`). Icono adaptativo con PNG por densidad e icono monocromo vectorial.
 - Paleta por defecto "Turquesa": primario `#0B7F8A`, acento coral `#FF7A59`.
