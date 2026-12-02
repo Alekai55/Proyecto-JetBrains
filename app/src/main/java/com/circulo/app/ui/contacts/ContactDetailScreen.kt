@@ -19,7 +19,6 @@ import com.circulo.app.ui.privacy.WhatTheySeeCard
 @Composable
 fun ContactDetailScreen(vm: AppViewModel, uid: String, onBack: () -> Unit) {
     val contacts by vm.contacts.collectAsStateWithLifecycle()
-    val groups by vm.groups.collectAsStateWithLifecycle()
     val p = contacts.firstOrNull { it.uid == uid }
     var menu by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
@@ -43,18 +42,6 @@ fun ContactDetailScreen(vm: AppViewModel, uid: String, onBack: () -> Unit) {
             ProfileHeader(p)
             QuickActions(p)
 
-            if (groups.isNotEmpty()) {
-                Text("Grupos", style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    groups.forEach { g ->
-                        FilterChip(
-                            selected = uid in g.memberIds,
-                            onClick = { vm.toggleMember(g.id, uid) },
-                            label = { Text("${g.emoji} ${g.name}") },
-                        )
-                    }
-                }
-            }
             ProfileDetails(p)
             WhatTheySeeCard(vm, p)
             Spacer(Modifier.height(24.dp))
