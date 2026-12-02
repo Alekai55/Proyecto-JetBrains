@@ -19,6 +19,7 @@ import com.circulo.app.ui.privacy.WhatTheySeeCard
 @Composable
 fun ContactDetailScreen(vm: AppViewModel, uid: String, onBack: () -> Unit) {
     val contacts by vm.contacts.collectAsStateWithLifecycle()
+    val me by vm.myProfile.collectAsStateWithLifecycle()
     val p = contacts.firstOrNull { it.uid == uid }
     var menu by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
@@ -40,7 +41,7 @@ fun ContactDetailScreen(vm: AppViewModel, uid: String, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             ProfileHeader(p)
-            QuickActions(p)
+            QuickActions(p, me)
 
             ProfileDetails(p)
             WhatTheySeeCard(vm, p)

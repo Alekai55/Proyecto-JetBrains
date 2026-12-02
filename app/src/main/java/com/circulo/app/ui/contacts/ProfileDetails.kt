@@ -5,7 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.circulo.app.data.Relationship
 import com.circulo.app.data.UserProfile
 import com.circulo.app.ui.components.Avatar
+import com.circulo.app.ui.components.ComingSoonDialog
 import com.circulo.app.ui.components.InfoRow
 import com.circulo.app.ui.components.SectionCard
 import com.circulo.app.util.Actions
@@ -38,25 +39,72 @@ fun ProfileHeader(p: UserProfile) {
     }
 }
 
-/** Botones grandes de acción rápida bajo la cabecera. */
+/**
+ * Acciones principales bajo la foto y el nombre: llamar, correo y compartir mi ubicación.
+ * Si la persona no te deja ver su teléfono o email, el botón aparece desactivado.
+ */
 @Composable
-fun QuickActions(p: UserProfile) {
+fun QuickActions(p: UserProfile, me: UserProfile?) {
     val ctx = LocalContext.current
+    var sharing by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        if (p.phone.isNotBlank()) {
-            QuickAction(Icons.Default.Call, "Llamar") { Actions.call(ctx, p.phone) }
-            QuickAction(Icons.Default.Sms, "Mensaje") { Actions.sms(ctx, p.phone) }
-            QuickAction(Icons.AutoMirrored.Filled.Chat, "WhatsApp") { Actions.whatsapp(ctx, p.phone) }
-        }
-        if (p.homeAddress.isNotBlank()) QuickAction(Icons.Default.Directions, "Ir a casa") { Actions.maps(ctx, p.homeAddress) }
+        QuickAction(Icons.Default.Call, "Llamar", enabled = p.phone.isNotBlank()) { Actions.call(ctx, p.phone) }
+        QuickAction(Icons.Default.Email, "Correo", enabled = p.email.isNotBlank()) { Actions.email(ctx, p.email) }
+        QuickAction(Icons.Default.ShareLocation, "Ubicación") { sharing = true }
     }
+    if (sharing) ShareLocationDialog(to = p, me = me, onDismiss = { sharing = false })
 }
 
 @Composable
-private fun QuickAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun QuickAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(56.dp)) { Icon(icon, label) }
-        Text(label, style = MaterialTheme.typography.labelMedium)
+        FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(60.dp)) { Icon(icon, label) }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            label, style = MaterialTheme.typography.labelMedium,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+        )
+    }
+}
+
+/**
+ * Enviar mi ubicación a un contacto. El aviso dentro de Círculo llegará con las notificaciones push
+ * (próximamente); mientras tanto se puede mandar como enlace de Maps por otra app.
+ */
+@Composable
+fun ShareLocationDialog(to: UserProfile?, me: UserProfile?, onDismiss: () -> Unit, circleName: String? = null) {
+    val ctx = LocalContext.current
+    val target = circleName ?: to?.displayName ?: ""
+    fun mapsLink(address: String) = "https://www.google.com/maps/search/?api=1&query=" + android.net.Uri.encode(address)
+    ComingSoonDialog(
+        emoji = "📍",
+        title = "Compartir ubicación con $target",
+        description = "Elige qué ubicación enviar y a ${if (circleName != null) "los miembros del círculo" else target} " +
+            "le llegará un aviso en Círculo con el mapa.",
+        howItWorks = listOf(
+            "📡 Ubicación actual (una vez, o en tiempo real durante un rato)",
+            "🏠 Mi casa · 💼 Mi trabajo",
+            "🗺️ Un punto que elijas en el mapa",
+        ),
+        onDismiss = onDismiss,
+    ) {
+        val home = me?.homeAddress.orEmpty()
+        val work = me?.workAddress.orEmpty()
+        if (home.isNotBlank() || work.isNotBlank()) {
+            HorizontalDivider()
+            Text("Mientras tanto, envíala por otra app:", style = MaterialTheme.typography.labelLarge)
+            if (home.isNotBlank()) OutlinedButton(onClick = { Actions.shareText(ctx, "🏠 Mi casa: ${mapsLink(home)}") }, Modifier.fillMaxWidth()) {
+                Text("🏠 Enviar mi casa")
+            }
+            if (work.isNotBlank()) OutlinedButton(onClick = { Actions.shareText(ctx, "💼 Mi trabajo: ${mapsLink(work)}") }, Modifier.fillMaxWidth()) {
+                Text("💼 Enviar mi trabajo")
+            }
+        }
     }
 }
 
