@@ -195,11 +195,11 @@ class Repository(
         }
 
         // Contenido nuevo de esta semana (también en el primer guardado)
-        val prevKeys = if (old?.mediaWeek == new.mediaWeek) old.weeklyMedia.map { it.key }.toSet() else emptySet()
-        new.weeklyMedia.filter { it.title.isNotBlank() && it.key !in prevKeys }.forEach { m ->
+        val prevKeys = old?.weeklyMedia.orEmpty().map { it.day + "|" + it.key }.toSet()
+        new.weeklyMedia.filter { it.title.isNotBlank() && (it.day + "|" + it.key) !in prevKeys }.forEach { m ->
             out += FeedEvent(
                 ownerUid = new.uid, ownerName = n, kind = FeedEvent.KIND_MEDIA,
-                text = "$n ${m.mediaType.verb} ${m.title.trim()} esta semana ${m.mediaType.emoji}",
+                text = "$n ${m.mediaType.verb} ${m.title.trim()} ${if (m.day == com.circulo.app.util.Days.today()) "hoy" else "esta semana"} ${m.mediaType.emoji}",
                 mediaTitle = m.title.trim(), mediaType = m.type, at = now, category = Category.TASTES.id,
             )
         }

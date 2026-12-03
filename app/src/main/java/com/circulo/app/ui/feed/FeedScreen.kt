@@ -19,6 +19,9 @@ import com.circulo.app.data.FeedEvent
 import com.circulo.app.data.UserProfile
 import com.circulo.app.ui.AppViewModel
 import com.circulo.app.ui.MediaTrend
+import com.circulo.app.ui.DailyEntry
+import com.circulo.app.util.Days
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.circulo.app.ui.components.Avatar
 import com.circulo.app.ui.components.AvatarStack
 import com.circulo.app.ui.components.EmptyState
@@ -42,6 +45,8 @@ fun trendSentence(t: MediaTrend, groups: List<ContactGroup>): String {
 @Composable
 fun FeedScreen(vm: AppViewModel, onOpenContact: (String) -> Unit, onAddMedia: () -> Unit) {
     val trends by vm.trends.collectAsStateWithLifecycle()
+    val daily by vm.daily.collectAsStateWithLifecycle()
+    var tab by rememberSaveable { mutableIntStateOf(0) } // 0 = Hoy (diario), 1 = Semana (resumen)
     val events by vm.events.collectAsStateWithLifecycle()
     val groups by vm.groups.collectAsStateWithLifecycle()
     val contacts by vm.contacts.collectAsStateWithLifecycle()
@@ -54,7 +59,7 @@ fun FeedScreen(vm: AppViewModel, onOpenContact: (String) -> Unit, onAddMedia: ()
     Scaffold(
         topBar = { CenterAlignedTopAppBar(title = { Text("Novedades") }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAddMedia, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Mi semana") })
+            ExtendedFloatingActionButton(onClick = onAddMedia, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Mi día") })
         },
     ) { pad ->
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refreshEvents() }, modifier = Modifier.padding(pad)) {
@@ -62,11 +67,33 @@ fun FeedScreen(vm: AppViewModel, onOpenContact: (String) -> Unit, onAddMedia: ()
             Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { Text("🍿 Esta semana en tu círculo", style = MaterialTheme.typography.titleMedium) }
-            if (trends.isEmpty()) item {
-                EmptyState("📺", "Nadie ha compartido aún", "Sé el primero: cuenta qué has visto, jugado o leído esta semana.")
+            item {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf("📅 Diario", "🍿 Resumen semanal").forEachIndexed { i, label ->
+                        SegmentedButton(
+                            selected = tab == i, onClick = { tab = i },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2),
+                        ) { Text(label, maxLines = 1) }
+                    }
+                }
             }
-            items(trends, key = { "t" + it.title.lowercase() }) { t -> TrendCard(t, groups) }
+            if (tab == 0) {
+                if (daily.isEmpty()) item {
+                    EmptyState("📺", "Nadie ha compartido aún", "Sé el primero: cuenta qué has visto, jugado o leído hoy.")
+                }
+                daily.groupBy { it.day }.forEach { (day, list) ->
+                    item(key = "d$day") {
+                        Text(Days.label(day), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    items(list, key = { "e" + it.day + it.person.uid + it.item.key }) { e -> DailyCard(e) { onOpenContact(e.person.uid) } }
+                }
+            } else {
+                item { Text("Lo más visto, jugado y leído en tu círculo en los últimos 7 días", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (trends.isEmpty()) item {
+                    EmptyState("🍿", "Aún no hay resumen", "Cuando tu círculo comparta su día, aquí verás lo más popular de la semana.")
+                }
+                items(trends, key = { "t" + it.title.lowercase() }) { t -> TrendCard(t, groups) }
+            }
 
             item { Spacer(Modifier.height(8.dp)); Text("🔔 Cambios recientes", style = MaterialTheme.typography.titleMedium) }
             if (changes.isEmpty()) item {
@@ -74,6 +101,26 @@ fun FeedScreen(vm: AppViewModel, onOpenContact: (String) -> Unit, onAddMedia: ()
             }
             items(changes, key = { it.ownerUid + it.id }) { e -> EventRow(e, byUid[e.ownerUid]) { onOpenContact(e.ownerUid) } }
         }
+        }
+    }
+}
+
+/** Lo que un contacto compartió un día concreto. */
+@Composable
+private fun DailyCard(e: DailyEntry, onClick: () -> Unit) {
+    ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+            Avatar(e.person.photo, e.person.fullName, 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "${e.person.displayName} ${e.item.mediaType.verb}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text("${e.item.mediaType.emoji} ${e.item.title}", style = MaterialTheme.typography.titleMedium)
+                if (e.item.rating > 0) Text("★".repeat(e.item.rating), color = MaterialTheme.colorScheme.primary)
+                if (e.item.description.isNotBlank()) Text(e.item.description, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

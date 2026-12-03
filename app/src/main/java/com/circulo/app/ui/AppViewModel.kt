@@ -14,6 +14,9 @@ import androidx.glance.appwidget.updateAll
 /** Media agregada de varios contactos: "Ana, Luis y Marta han visto Dexter". */
 data class MediaTrend(val title: String, val type: MediaType, val people: List<UserProfile>, val avgRating: Float)
 
+/** Una entrada del diario: quién compartió qué y qué día. */
+data class DailyEntry(val day: String, val person: UserProfile, val item: com.circulo.app.data.MediaItem)
+
 sealed interface AuthState {
     data object Loading : AuthState
     data object SignedOut : AuthState
@@ -76,9 +79,8 @@ class AppViewModel : ViewModel() {
 
     /** Lo que mis contactos han visto/jugado/leído esta semana, agrupado por título. */
     val trends: StateFlow<List<MediaTrend>> = contacts.map { list ->
-        val week = Weeks.current()
-        list.filter { it.mediaWeek == week }
-            .flatMap { p -> p.weeklyMedia.filter { it.title.isNotBlank() }.map { p to it } }
+        list
+            .flatMap { p -> p.recentMedia.map { p to it } }
             .groupBy { it.second.key }
             .map { (_, pairs) ->
                 val rated = pairs.map { it.second.rating }.filter { it > 0 }
@@ -90,6 +92,12 @@ class AppViewModel : ViewModel() {
                 )
             }
             .sortedWith(compareByDescending<MediaTrend> { it.people.size }.thenByDescending { it.avgRating })
+    }.state(emptyList())
+
+    /** "Mi día" de mis contactos: lo que han compartido cada día (más reciente primero). */
+    val daily: StateFlow<List<DailyEntry>> = contacts.map { list ->
+        list.flatMap { p -> p.recentMedia.filter { it.day.isNotBlank() }.map { DailyEntry(it.day, p, it) } }
+            .sortedWith(compareByDescending<DailyEntry> { it.day }.thenBy { it.person.displayName.lowercase() })
     }.state(emptyList())
 
     private val _events = MutableStateFlow<List<FeedEvent>>(emptyList())
@@ -149,10 +157,14 @@ class AppViewModel : ViewModel() {
         repo.saveProfile(p); onDone(); null
     }
 
-    fun saveWeeklyMedia(items: List<com.circulo.app.data.MediaItem>, onDone: () -> Unit = {}) =
+    /** Guarda lo de hoy y conserva lo de los 6 días anteriores (lo más antiguo se descarta). */
+    fun saveTodayMedia(today: List<com.circulo.app.data.MediaItem>, onDone: () -> Unit = {}) =
         run("¡Compartido con tus contactos! 🍿") {
             val me = myProfile.value ?: error("Perfil no cargado")
-            repo.saveProfile(me.copy(weeklyMedia = items.filter { it.title.isNotBlank() }), mediaEdited = true)
+            val day = com.circulo.app.util.Days.today()
+            val earlier = me.recentMedia.filter { it.day.isNotBlank() && it.day != day }
+            val todays = today.filter { it.title.isNotBlank() }.map { it.copy(day = day) }
+            repo.saveProfile(me.copy(weeklyMedia = todays + earlier), mediaEdited = true)
             onDone(); null
         }
 

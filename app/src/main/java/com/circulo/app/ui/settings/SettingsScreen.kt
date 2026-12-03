@@ -117,7 +117,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 Toggle("Cambios importantes", "Mudanzas, trabajo, pareja, teléfono…", s.notifyChanges) { v -> vm.updateSettings { it.copy(notifyChanges = v) } }
                 Toggle("Recomendaciones", "Lo que ve y juega tu círculo", s.notifyMedia) { v -> vm.updateSettings { it.copy(notifyMedia = v) } }
                 Toggle("Cumpleaños", "Aviso el mismo día", s.notifyBirthdays) { v -> vm.updateSettings { it.copy(notifyBirthdays = v) } }
-                Toggle("Pregunta semanal", "Domingo por la tarde: ¿qué has visto?", s.weeklyReminder) { v -> vm.updateSettings { it.copy(weeklyReminder = v) } }
+                Toggle("Pregunta diaria", "A las 21:00: ¿qué has visto o jugado hoy?", s.weeklyReminder) { v -> vm.updateSettings { it.copy(weeklyReminder = v) } }
                 TextButton(onClick = { Scheduler.runNow(ctx); vm.toast("Buscando novedades…") }, modifier = Modifier.padding(horizontal = 8.dp)) {
                     Text("Buscar novedades ahora")
                 }

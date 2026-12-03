@@ -20,7 +20,7 @@ import com.circulo.app.data.MediaType
 import com.circulo.app.ui.AppViewModel
 import com.circulo.app.ui.components.BackTopBar
 import com.circulo.app.ui.components.SectionCard
-import com.circulo.app.util.Weeks
+import com.circulo.app.util.Days
 
 @Composable
 fun WeeklyMediaScreen(vm: AppViewModel, onBack: () -> Unit) {
@@ -33,7 +33,7 @@ fun WeeklyMediaScreen(vm: AppViewModel, onBack: () -> Unit) {
     LaunchedEffect(me) {
         val p = me ?: return@LaunchedEffect
         if (!loaded) {
-            if (p.mediaWeek == Weeks.current()) items.addAll(p.weeklyMedia)
+            items.addAll(p.recentMedia.filter { it.day == Days.today() })
             if (items.isEmpty()) items.add(MediaItem(type = MediaType.SERIE.name))
             loaded = true
         }
@@ -41,11 +41,11 @@ fun WeeklyMediaScreen(vm: AppViewModel, onBack: () -> Unit) {
     val mine = items.map { it.key }.toSet()
 
     Scaffold(
-        topBar = { BackTopBar("Mi semana", onBack) },
+        topBar = { BackTopBar("Mi día", onBack) },
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
                 Button(
-                    onClick = { vm.saveWeeklyMedia(items.toList(), onBack) },
+                    onClick = { vm.saveTodayMedia(items.toList(), onBack) },
                     enabled = !busy && loaded,
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
                 ) { Text("Compartir con mi círculo") }
@@ -57,7 +57,7 @@ fun WeeklyMediaScreen(vm: AppViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                "¿Qué has visto, jugado o leído esta semana? Tus contactos recibirán una recomendación.",
+                "¿Qué has visto, jugado o leído hoy? Tus contactos lo verán en Novedades y, al final de la semana, en el resumen.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
@@ -86,6 +86,18 @@ fun WeeklyMediaScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
             OutlinedButton(onClick = { items.add(MediaItem(type = MediaType.SERIE.name)) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Añadir otro")
+            }
+
+            // Lo que ya compartiste los días anteriores (se conserva 7 días)
+            val earlier = me?.recentMedia.orEmpty().filter { it.day.isNotBlank() && it.day != Days.today() }
+            if (earlier.isNotEmpty()) {
+                Text("Días anteriores", style = MaterialTheme.typography.titleSmall)
+                earlier.sortedByDescending { it.day }.forEach { m ->
+                    Text(
+                        "${Days.label(m.day)} · ${m.mediaType.emoji} ${m.title}" + if (m.rating > 0) "  " + "★".repeat(m.rating) else "",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

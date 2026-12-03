@@ -25,6 +25,23 @@ object Weeks {
         "%d-W%02d".format(date.get(IsoFields.WEEK_BASED_YEAR), date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR))
 }
 
+/** Días para "Mi día": fecha ISO (yyyy-MM-dd), últimos 7 días y etiquetas Hoy / Ayer / "lunes 1 dic". */
+object Days {
+    private val es = Locale.forLanguageTag("es-ES")
+    fun today(): String = LocalDate.now().toString()
+    fun parse(s: String): LocalDate? = runCatching { LocalDate.parse(s) }.getOrNull()
+    fun isRecent(s: String, days: Long = 7): Boolean =
+        parse(s)?.let { !it.isAfter(LocalDate.now()) && ChronoUnit.DAYS.between(it, LocalDate.now()) < days } ?: false
+    fun label(s: String): String {
+        val d = parse(s) ?: return ""
+        return when (ChronoUnit.DAYS.between(d, LocalDate.now())) {
+            0L -> "Hoy"
+            1L -> "Ayer"
+            else -> d.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", es)).replaceFirstChar { it.uppercase() }
+        }
+    }
+}
+
 object Birthdays {
     private val es = Locale.forLanguageTag("es-ES")
 

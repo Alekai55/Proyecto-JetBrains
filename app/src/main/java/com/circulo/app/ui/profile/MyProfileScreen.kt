@@ -117,15 +117,15 @@ fun MyProfileScreen(
             NavCard(Icons.Default.Badge, "Mis datos", "Casa, trabajo, pareja, mascotas, gustos…", onMyData)
             NavCard(Icons.Default.Visibility, "Quién ve cada dato", "Qué ve cada contacto y vista previa de tu tarjeta") { whoSees = true }
 
-            // Mi semana
-            val thisWeek = p.mediaWeek == Weeks.current() && p.weeklyMedia.isNotEmpty()
+            // Mi día
+            val todayCount = p.recentMedia.count { it.day == com.circulo.app.util.Days.today() }
             Card(onClick = onWeekly, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("🍿", style = MaterialTheme.typography.headlineMedium)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (thisWeek) "Esta semana has compartido ${p.weeklyMedia.size}" else "¿Qué has visto o jugado esta semana?",
+                            if (todayCount > 0) "Hoy has compartido $todayCount" else "¿Qué has visto o jugado hoy?",
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Text("Series, pelis, juegos, libros…", style = MaterialTheme.typography.bodySmall)

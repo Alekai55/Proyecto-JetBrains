@@ -34,6 +34,7 @@ data class MediaItem(
     val type: String = MediaType.OTRO.name,
     val rating: Int = 0, // 0 = sin valorar, 1..5
     val description: String = "", // opinión / detalles ("Sin spoilers: el final te deja loco")
+    val day: String = "", // yyyy-MM-dd en que se compartió ("" = formato antiguo semanal)
 ) {
     val mediaType get() = MediaType.of(type)
     val key get() = title.trim().lowercase()
@@ -73,6 +74,14 @@ data class UserProfile(
     val updatedAt: Long = 0,
 ) {
     val fullName get() = "$firstName $lastName".trim()
+
+    /** Lo compartido en los últimos 7 días (los elementos antiguos sin día cuentan si son de esta semana). */
+    @get:com.google.firebase.firestore.Exclude
+    val recentMedia: List<MediaItem>
+        get() = weeklyMedia.filter {
+            it.title.isNotBlank() && if (it.day.isNotBlank()) com.circulo.app.util.Days.isRecent(it.day)
+            else mediaWeek == com.circulo.app.util.Weeks.current()
+        }
     val displayName get() = alias.ifBlank { firstName }.ifBlank { "Sin nombre" }
     val relationshipEnum get() = Relationship.of(relationship)
 }

@@ -40,7 +40,7 @@ object Notifier {
             NotificationChannel(CH_CHANGES, "Cambios de tus contactos", NotificationManager.IMPORTANCE_DEFAULT),
             NotificationChannel(CH_MEDIA, "Recomendaciones de tu círculo", NotificationManager.IMPORTANCE_LOW),
             NotificationChannel(CH_BIRTHDAY, "Cumpleaños", NotificationManager.IMPORTANCE_HIGH),
-            NotificationChannel(CH_WEEKLY, "Pregunta semanal", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CH_WEEKLY, "Pregunta diaria", NotificationManager.IMPORTANCE_DEFAULT),
         ).forEach(nm::createNotificationChannel)
     }
 
@@ -76,6 +76,7 @@ object Notifier {
 object Scheduler {
     private const val UPDATES = "updates"
     private const val WEEKLY = "weekly"
+    private const val DAILY = "daily_reminder"
 
     fun scheduleAll(ctx: Context) {
         val wm = WorkManager.getInstance(ctx)
@@ -86,13 +87,14 @@ object Scheduler {
             PeriodicWorkRequestBuilder<UpdatesWorker>(3, TimeUnit.HOURS).setConstraints(net).build(),
         )
 
-        // Cada domingo a las 19:00
+        // Cada día a las 21:00: "¿qué has visto hoy?" (antes era semanal, el domingo)
+        wm.cancelUniqueWork(WEEKLY)
         val now = LocalDateTime.now()
-        var next = now.toLocalDate().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)).atTime(19, 0)
-        if (next.isBefore(now)) next = next.plusWeeks(1)
+        var next = now.toLocalDate().atTime(21, 0)
+        if (next.isBefore(now)) next = next.plusDays(1)
         wm.enqueueUniquePeriodicWork(
-            WEEKLY, ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<WeeklyReminderWorker>(7, TimeUnit.DAYS)
+            DAILY, ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<WeeklyReminderWorker>(1, TimeUnit.DAYS)
                 .setInitialDelay(Duration.between(now, next).toMinutes(), TimeUnit.MINUTES).build(),
         )
     }
@@ -137,7 +139,7 @@ class UpdatesWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
                     .take(3)
                     .forEach { e ->
                         val key = e.mediaTitle.lowercase()
-                        val people = profiles.filter { p -> p.mediaWeek == week && p.weeklyMedia.any { it.key == key } }
+                        val people = profiles.filter { p -> p.recentMedia.any { it.key == key } }
                         val type = MediaType.of(e.mediaType)
                         val text = if (people.size <= 1) e.text else {
                             val uids = people.map { it.uid }.toSet()
@@ -180,10 +182,10 @@ class WeeklyReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWo
         val uid = repo.uid ?: return Result.success()
         if (!ServiceLocator.settings.settings.first().weeklyReminder) return Result.success()
         val me = runCatching { repo.myFullProfile() }.getOrNull()
-        if (me?.mediaWeek == Weeks.current() && me.weeklyMedia.isNotEmpty()) return Result.success()
+        if (me?.recentMedia?.any { it.day == com.circulo.app.util.Days.today() } == true) return Result.success()
         Notifier.show(
             applicationContext, 2001, Notifier.CH_WEEKLY,
-            "🍿 ¿Qué has visto o jugado esta semana?",
+            "🍿 ¿Qué has visto o jugado hoy?",
             "Cuéntaselo a tu círculo y descubre qué recomiendan ellos.", "media",
         )
         return Result.success()

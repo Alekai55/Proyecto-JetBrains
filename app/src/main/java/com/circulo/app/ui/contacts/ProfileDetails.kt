@@ -152,11 +152,12 @@ fun ProfileDetails(p: UserProfile, isMe: Boolean = false) {
             p.pets.filter { it.name.isNotBlank() }.forEach { InfoRow(Icons.Default.Pets, it.species.ifBlank { "Mascota" }, it.name) }
         }
 
-        val thisWeek = p.mediaWeek == Weeks.current()
-        if (p.weeklyMedia.isNotEmpty()) SectionCard(if (thisWeek) "Esta semana" else "Lo último que compartió") {
-            p.weeklyMedia.forEach { m ->
+        val recent = p.recentMedia
+        if (recent.isNotEmpty()) SectionCard("Últimos días") {
+            recent.sortedByDescending { it.day }.forEach { m ->
                 InfoRow(
-                    Icons.Default.Movie, "${m.mediaType.emoji} ${m.mediaType.label}",
+                    Icons.Default.Movie,
+                    "${m.mediaType.emoji} ${m.mediaType.label}" + (if (m.day.isNotBlank()) " · ${com.circulo.app.util.Days.label(m.day)}" else ""),
                     m.title + (if (m.rating > 0) "  " + "★".repeat(m.rating) else "") +
                         (if (m.description.isNotBlank()) "\n" + m.description else ""),
                 )
