@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.circulo.app.ui.components.ExpandableSection
+import com.circulo.app.data.PrivacyResolver
+import com.circulo.app.ui.components.SectionCard
 import com.circulo.app.ui.privacy.TemplatePicker
 import com.circulo.app.util.Images
 import androidx.compose.foundation.clickable
@@ -162,20 +164,26 @@ fun GroupsScreen(
     if (joining) JoinByCodeDialog(vm, onDismiss = { joining = false })
 }
 
+private enum class GroupSheet { MEMBERS, SHARING }
+
 /**
- * Crear / editar un círculo privado:
- * foto o icono → nombre → botón "Plantillas" → botón "Qué ve este círculo de ti" → miembros.
+ * Círculo privado (agrupación de contactos que solo ves tú). Lo principal:
+ * foto/icono y nombre → miembros bien visibles → "Qué compartes con cada uno".
+ * Los permisos del círculo (plantillas y categorías) quedan dentro de ese botón, en segundo plano.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun GroupEditScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
     val groups by vm.groups.collectAsStateWithLifecycle()
     val contacts by vm.contacts.collectAsStateWithLifecycle()
+    val allGroups by vm.privacyGroups.collectAsStateWithLifecycle()
+    val privacy by vm.privacy.collectAsStateWithLifecycle()
     val existing = groups.firstOrNull { it.id == id }
     var g by remember(existing?.id) {
         mutableStateOf(existing ?: ContactGroup(categories = CircleTemplate.CLOSE.categories.map { it.id }))
     }
     var confirmDelete by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf<GroupSheet?>(null) }
     val ctx = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) Images.uriToBase64(ctx, uri)?.let { g = g.copy(photo = it) }
@@ -183,84 +191,157 @@ fun GroupEditScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
     fun pickPhoto() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     val selected = g.categories.mapNotNull { Category.of(it) }.toSet()
     val setCats: (Set<Category>) -> Unit = { set -> g = g.copy(categories = Category.entries.filter { it in set }.map { it.id }) }
+    val members = contacts.filter { it.uid in g.memberIds }
+    // Cálculo con el círculo tal y como está editándose (aún sin guardar)
+    val effGroups = allGroups.filter { it.id != g.id || g.id.isBlank() } + g
 
     Scaffold(
         topBar = {
             BackTopBar(if (id.isBlank()) "Nuevo círculo" else "Editar círculo", onBack) {
-                if (id.isNotBlank()) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Eliminar") }
+                if (id.isNotBlank()) IconButton(onClick = { confirmDelete = true }) {
+                    Icon(Icons.Default.Delete, "Eliminar", tint = MaterialTheme.colorScheme.error)
+                }
             }
         },
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
                 Button(
                     onClick = { vm.saveGroup(g); onBack() }, enabled = g.name.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).heightIn(min = 52.dp),
                 ) { Text("Guardar") }
             }
         },
     ) { pad ->
-        LazyColumn(
-            Modifier.padding(pad), contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Column(
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Foto o icono + nombre
-            item {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box {
-                        CircleAvatar(g.photo, g.emoji, 120.dp, Modifier.clickable { pickPhoto() })
-                        SmallFloatingActionButton(onClick = { pickPhoto() }, modifier = Modifier.align(Alignment.BottomEnd)) {
-                            Icon(Icons.Default.PhotoCamera, "Cambiar foto")
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box {
+                    CircleAvatar(g.photo, g.emoji, 112.dp, Modifier.clickable { pickPhoto() })
+                    SmallFloatingActionButton(onClick = { pickPhoto() }, modifier = Modifier.align(Alignment.BottomEnd)) {
+                        Icon(Icons.Default.PhotoCamera, "Cambiar foto")
+                    }
+                }
+                if (g.photo.isNotBlank()) TextButton(onClick = { g = g.copy(photo = "") }) { Text("Quitar foto y usar icono") }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    g.name, { g = g.copy(name = it.take(40)) }, label = { Text("Nombre del círculo") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            ExpandableSection(emoji = g.emoji, title = "Icono", subtitle = "Se usa si el círculo no tiene foto") {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                ) {
+                    Emojis.forEach { e -> FilterChip(g.emoji == e, { g = g.copy(emoji = e) }, { Text(e, fontSize = 18.sp) }) }
+                }
+            }
+
+            // Miembros, lo más visible
+            SectionCard("Miembros (${members.size})") {
+                if (members.isEmpty()) Text(
+                    "Aún no hay nadie. Añade contactos para agruparlos.",
+                    textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                ) else FlowRow(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    members.forEach { m ->
+                        Column(Modifier.width(72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Avatar(m.photo, m.fullName, 60.dp)
+                            Text(
+                                m.displayName, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                            )
                         }
                     }
-                    if (g.photo.isNotBlank()) TextButton(onClick = { g = g.copy(photo = "") }) { Text("Quitar foto y usar icono") }
-                    Spacer(Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Emojis.forEach { e -> FilterChip(g.emoji == e, { g = g.copy(emoji = e) }, { Text(e, fontSize = 18.sp) }) }
+                }
+                FilledTonalButton(
+                    onClick = { sheet = GroupSheet.MEMBERS },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                ) { Icon(Icons.Default.GroupAdd, null); Spacer(Modifier.width(8.dp)); Text("Añadir o quitar miembros") }
+            }
+
+            ElevatedCard(onClick = { sheet = GroupSheet.SHARING }, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("🔒", style = MaterialTheme.typography.headlineSmall)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Qué compartes con cada uno", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Datos que ve cada miembro y permisos del círculo",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        g.name, { g = g.copy(name = it.take(40)) }, label = { Text("Nombre del círculo") },
-                        singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    )
+                    Icon(Icons.Default.ChevronRight, null)
                 }
             }
-            // Botones desplegables
-            item { TemplatePicker(selected, setCats) }
-            item {
-                ExpandableSection(
-                    emoji = "👁️",
-                    title = "Qué ve este círculo de ti",
-                    subtitle = "${selected.size} de ${Category.entries.size} categorías · lo básico siempre",
-                ) {
-                    Column(Modifier.padding(horizontal = 8.dp)) {
-                        CategoryPicker(selected, setCats, showTemplates = false)
+        }
+
+        if (sheet != null) ModalBottomSheet(onDismissRequest = { sheet = null }) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+                when (sheet) {
+                    GroupSheet.MEMBERS -> {
+                        SheetTitle("Miembros")
+                        if (contacts.isEmpty()) Text("Aún no tienes contactos.", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                        contacts.forEach { c ->
+                            val checked = c.uid in g.memberIds
+                            ListItem(
+                                modifier = Modifier.clickable {
+                                    g = g.copy(memberIds = if (checked) g.memberIds - c.uid else g.memberIds + c.uid)
+                                },
+                                leadingContent = { Avatar(c.photo, c.fullName, 40.dp) },
+                                headlineContent = { Text(c.displayName) },
+                                trailingContent = { Checkbox(checked, null) },
+                            )
+                        }
                     }
+                    GroupSheet.SHARING -> {
+                        SheetTitle("Qué compartes con cada uno")
+                        if (members.isEmpty()) Text(
+                            "Añade miembros para ver qué datos compartes con cada uno.",
+                            Modifier.fillMaxWidth().padding(bottom = 12.dp), textAlign = TextAlign.Center,
+                        )
+                        members.forEach { m ->
+                            val cats = PrivacyResolver.categoriesFor(m.uid, effGroups, privacy)
+                            ListItem(
+                                leadingContent = { Avatar(m.photo, m.fullName, 40.dp) },
+                                headlineContent = { Text(m.displayName) },
+                                supportingContent = {
+                                    Text(
+                                        if (cats.isEmpty()) "Solo lo básico"
+                                        else Category.entries.filter { it in cats }.joinToString(" ") { it.emoji },
+                                    )
+                                },
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Permisos del círculo", style = MaterialTheme.typography.titleSmall,
+                            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            "Lo que este círculo permite ver. Si alguien está en varios círculos, gana el más generoso; " +
+                                "las excepciones de cada contacto mandan.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        )
+                        TemplatePicker(selected, setCats)
+                        Spacer(Modifier.height(8.dp))
+                        ExpandableSection(
+                            emoji = "👁️", title = "Qué ve este círculo de ti",
+                            subtitle = "${selected.size} de ${Category.entries.size} categorías · lo básico siempre",
+                        ) {
+                            Column(Modifier.padding(horizontal = 8.dp)) { CategoryPicker(selected, setCats, showTemplates = false) }
+                        }
+                    }
+                    null -> Unit
                 }
-            }
-            // Miembros
-            item {
-                Text(
-                    "Miembros (${g.memberIds.size})", style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                if (contacts.isEmpty()) Text(
-                    "Aún no tienes contactos para añadir.", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            items(contacts, key = { it.uid }) { c ->
-                val checked = c.uid in g.memberIds
-                ListItem(
-                    modifier = Modifier.clickable {
-                        g = g.copy(memberIds = if (checked) g.memberIds - c.uid else g.memberIds + c.uid)
-                    },
-                    leadingContent = { Avatar(c.photo, c.fullName, 40.dp) },
-                    headlineContent = { Text(c.displayName) },
-                    trailingContent = { Checkbox(checked, null) },
-                )
             }
         }
     }
@@ -273,3 +354,9 @@ fun GroupEditScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } },
     )
 }
+
+@Composable
+private fun SheetTitle(text: String) = Text(
+    text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
+    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+)
