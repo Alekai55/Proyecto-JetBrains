@@ -38,6 +38,7 @@ import com.circulo.app.ui.groups.SharedCircleCreateScreen
 import com.circulo.app.ui.groups.SharedCircleScreen
 import com.circulo.app.ui.profile.EditProfileScreen
 import com.circulo.app.ui.profile.MyDataScreen
+import com.circulo.app.ui.onboarding.OnboardingScreen
 import com.circulo.app.ui.profile.MyProfileScreen
 import com.circulo.app.ui.privacy.PreviewAsScreen
 import com.circulo.app.ui.settings.SettingsScreen
@@ -72,8 +73,13 @@ fun AppRoot(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -> Unit) 
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
 
+    val onboardingDone by vm.onboardingDone.collectAsStateWithLifecycle()
+
     Box(Modifier.fillMaxSize()) {
-        when (auth) {
+        if (onboardingDone == false) {
+            // Primera vez: guía de bienvenida antes de todo
+            OnboardingScreen(onFinish = { vm.setOnboardingDone(true) })
+        } else when (auth) {
             AuthState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
             AuthState.SignedOut -> AuthScreen(vm)
             AuthState.NeedsProfile -> EditProfileScreen(vm, onboarding = true, onDone = {}, onBack = {})

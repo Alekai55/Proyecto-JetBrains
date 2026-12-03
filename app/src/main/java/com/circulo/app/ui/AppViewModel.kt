@@ -33,6 +33,12 @@ class AppViewModel : ViewModel() {
 
     val settings = store.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
+    /** null mientras se leen los ajustes (para no enseñar la guía un instante a quien ya la vio). */
+    val onboardingDone: StateFlow<Boolean?> = store.settings.map { it.onboardingDone }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setOnboardingDone(done: Boolean) = updateSettings { it.copy(onboardingDone = done) }
+
     val myProfile = repo.myProfileFlow().state(null)
 
     val authState: StateFlow<AuthState> = repo.authState.flatMapLatest { uid ->

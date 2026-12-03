@@ -109,6 +109,15 @@ fun SettingsScreen(vm: AppViewModel) {
                 }
             }
 
+            SectionCard("Ayuda") {
+                ListItem(
+                    modifier = Modifier.clickable { vm.setOnboardingDone(false) },
+                    leadingContent = { Text("🧭", style = MaterialTheme.typography.titleLarge) },
+                    headlineContent = { Text("Ver la guía de bienvenida") },
+                    supportingContent = { Text("Pestañas, círculos y cómo eliges qué compartes") },
+                )
+            }
+
             SectionCard("Barra inferior") {
                 Toggle("Mostrar nombres", "Texto bajo los iconos de la barra", s.showNavLabels) { v -> vm.updateSettings { it.copy(showNavLabels = v) } }
             }
