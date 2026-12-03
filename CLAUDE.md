@@ -46,13 +46,18 @@ Conviven con los círculos privados (`users/{uid}/groups`, que solo ve su dueño
 - Para unirse: invitación desde contactos o código del círculo, aceptando siempre.
 
 ## Pantallas (estado actual)
-- **Contactos:** solo contactos individuales, con índice lateral A-Z (con Ñ y #) y burbuja con la letra actual.
-- **Ficha de contacto:** Llamar, Correo y Ubicación. La ubicación es "Próximamente", con la alternativa de enviarla como enlace de Maps.
+- **Navegación:** solo con la barra inferior (el contenido no desliza entre pestañas: chocaba con el dial).
+- **Contactos:** índice lateral A-Z (con Ñ y #), apodo/nombre real, deslizar → llamar / ← eliminar, borrado múltiple.
+- **Ficha de contacto:** papelera arriba; botones "Su tarjeta" (lo que te comparte) y "Lo que compartes" (heredar / permitir / ocultar).
+- **Acciones de la ficha:** Llamar, Correo y Ubicación. La ubicación es "Próximamente", con la alternativa de enviarla como enlace de Maps.
 - **Yo (Mi tarjeta):** foto grande, código tapado hasta tocarlo, tres cajas (teléfono, email y cumpleaños), "Mis datos" con el lápiz para editar y "Quién ve cada dato" en una hoja inferior.
 - **Mis Círculos:** vista Dial (por defecto), Tarjetas o Lista; se elige en Ajustes → Apariencia (`AppSettings.circlesView`).
 - **Pantalla de un círculo:** foto, acciones de grupo (Ubicación, Llamada grupal, Avisos, Archivos, todas "Próximamente") y opciones (participantes, foto y nombre, qué muestras, invitar, salir).
 - **Acceso:** correo o Google (Credential Manager). Apple y Microsoft aparecen como "Próximamente".
-- Estados predefinidos (`StatusPicker`), "Mi semana" con descripción, alertas en la parte superior.
+- **Novedades:** "Mi día" (`MediaItem.day`, se guardan 7 días) con vista Diario y Resumen semanal; recordatorio diario a las 21:00.
+- **Círculos:** compartidos con órbita y puntos, privados con aro discontinuo y candado. Los privados se centran en sus miembros, con "Qué compartes con cada uno".
+- **Onboarding** de 6 pantallas (`ui/onboarding`), que se puede volver a ver desde Ajustes → Ayuda.
+- Estados predefinidos (`StatusPicker`), alertas en la parte superior y diseño adaptable (alturas mínimas, tamaños que no dependen de la escala de fuente).
 - **Funciones futuras:** se muestran con `ComingSoonDialog` / `ComingSoonBadge`. En el concurso valoran más la idea que la ejecución.
 - **Pendiente de decidir:** notificaciones push (FCM + Cloud Functions, plan Blaze) y Storage para los archivos.
 
