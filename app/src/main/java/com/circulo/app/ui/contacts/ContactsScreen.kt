@@ -44,6 +44,9 @@ import com.circulo.app.util.Birthdays
 import kotlinx.coroutines.launch
 import java.text.Normalizer
 
+/** Hueco a la derecha de cada fila para el índice A-Z. */
+private val RowEndGap = 32.dp
+
 /** Letras del índice lateral (alfabeto español + '#'). */
 private val Alphabet = ('A'..'N').map { it.toString() } + "Ñ" + ('O'..'Z').map { it.toString() } + "#"
 
@@ -180,11 +183,11 @@ fun ContactsScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAdd: () -> Unit
                     items(list, key = { it.uid }) { c ->
                         val isSel = c.uid in selected
                         val toggle = { selected = if (isSel) selected - c.uid else selected + c.uid }
-                        if (selecting) ContactRow(
+                        if (selecting) Box(Modifier.padding(end = RowEndGap)) { ContactRow(
                             c, nameOf(c),
                             onClick = toggle, onLongClick = toggle, onCall = null,
                             trailing = { Checkbox(isSel, { toggle() }) },
-                        ) else SwipeableContactRow(
+                        ) } else SwipeableContactRow(
                             c, nameOf(c),
                             onOpen = { onOpen(c.uid) },
                             onLongPress = { selecting = true; selected = setOf(c.uid) },
@@ -331,8 +334,13 @@ fun SwipeableContactRow(
     SwipeToDismissBox(
         state = state,
         enableDismissFromStartToEnd = canCall,
+        // El margen para el índice A-Z va FUERA de la zona deslizable: así el fondo de color
+        // no asoma bajo el índice y solo aparece mientras deslizas
+        modifier = Modifier.padding(end = RowEndGap),
         backgroundContent = {
-            val toCall = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+            val dir = state.dismissDirection
+            if (dir == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
+            val toCall = dir == SwipeToDismissBoxValue.StartToEnd
             val bg = if (toCall) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error
             Row(
                 Modifier.fillMaxSize().background(bg).padding(horizontal = 24.dp),
@@ -360,7 +368,7 @@ fun ContactRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     ListItem(
-        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(end = 28.dp),
+        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick),
         leadingContent = { Avatar(c.photo, c.fullName, 48.dp) },
         headlineContent = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
