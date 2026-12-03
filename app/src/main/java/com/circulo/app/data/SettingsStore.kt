@@ -23,6 +23,8 @@ data class AppSettings(
     val weeklyReminder: Boolean = true,
     val showNavLabels: Boolean = true,
     val circlesView: CirclesView = CirclesView.DIAL,
+    /** Contactos: true = apodo/alias, false = nombre real. */
+    val contactsByAlias: Boolean = true,
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -39,6 +41,7 @@ class SettingsStore(private val context: Context) {
         val weekly = booleanPreferencesKey("weekly")
         val navLabels = booleanPreferencesKey("nav_labels")
         val circlesView = stringPreferencesKey("circles_view")
+        val byAlias = booleanPreferencesKey("contacts_by_alias")
         val lastCheck = longPreferencesKey("last_check")
         val lastBirthdayDay = stringPreferencesKey("last_bday_day")
     }
@@ -54,6 +57,7 @@ class SettingsStore(private val context: Context) {
             notifyBirthdays = p[K.nBirth] ?: true,
             weeklyReminder = p[K.weekly] ?: true,
             showNavLabels = p[K.navLabels] ?: true,
+            contactsByAlias = p[K.byAlias] ?: true,
             circlesView = runCatching { CirclesView.valueOf(p[K.circlesView] ?: "") }.getOrDefault(CirclesView.DIAL),
         )
     }
@@ -71,6 +75,7 @@ class SettingsStore(private val context: Context) {
             p[K.weekly] = new.weeklyReminder
             p[K.navLabels] = new.showNavLabels
             p[K.circlesView] = new.circlesView.name
+            p[K.byAlias] = new.contactsByAlias
         }
     }
 

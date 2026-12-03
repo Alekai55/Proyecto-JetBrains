@@ -7,7 +7,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
@@ -22,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -57,7 +59,15 @@ internal fun letterOf(name: String): String {
 fun ContactsScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAdd: () -> Unit) {
     val contacts by vm.contacts.collectAsStateWithLifecycle()
     val requests by vm.requests.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
+    val byAlias = settings.contactsByAlias
+    val nameOf: (UserProfile) -> String = { if (byAlias) it.displayName else it.fullName.ifBlank { it.displayName } }
+    // Selección múltiple para borrar varios
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var confirmDelete by remember { mutableStateOf<Set<String>?>(null) }
+    fun exitSelection() { selecting = false; selected = emptySet() }
     val ctx = LocalContext.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -66,7 +76,8 @@ fun ContactsScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAdd: () -> Unit
         query.isBlank() || listOf(c.fullName, c.alias, c.job, c.phone).any { it.contains(query, ignoreCase = true) }
     }
     val sections = filtered
-        .groupBy { letterOf(it.displayName) }
+        .sortedBy { nameOf(it).lowercase() }
+        .groupBy { letterOf(nameOf(it)) }
         .toSortedMap(compareBy { Alphabet.indexOf(it) })
     val upcoming = contacts.mapNotNull { c -> Birthdays.daysUntil(c.birthday)?.takeIf { it <= 14 }?.let { c to it } }
         .sortedBy { it.second }
@@ -89,9 +100,26 @@ fun ContactsScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAdd: () -> Unit
     val showBubble = (dragging || listState.isScrollInProgress) && sections.size > 1 && currentLetter != null
 
     Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("Contactos") }) },
+        topBar = {
+            if (selecting) CenterAlignedTopAppBar(
+                title = { Text(if (selected.isEmpty()) "Selecciona contactos" else "${selected.size} seleccionados") },
+                navigationIcon = { IconButton(onClick = ::exitSelection) { Icon(Icons.Default.Close, "Cancelar") } },
+                actions = {
+                    IconButton(onClick = { confirmDelete = selected }, enabled = selected.isNotEmpty()) {
+                        Icon(Icons.Default.Delete, "Eliminar seleccionados", tint = MaterialTheme.colorScheme.error)
+                    }
+                },
+            ) else CenterAlignedTopAppBar(
+                title = { Text("Contactos") },
+                actions = {
+                    if (contacts.isNotEmpty()) IconButton(onClick = { selecting = true }) {
+                        Icon(Icons.Default.Checklist, "Eliminar varios")
+                    }
+                },
+            )
+        },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Default.PersonAdd, null) }, text = {
+            if (!selecting) ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Default.PersonAdd, null) }, text = {
                 Text(if (requests.isNotEmpty()) "Solicitudes (${requests.size})" else "Agregar")
             })
         },
@@ -99,13 +127,24 @@ fun ContactsScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAdd: () -> Unit
         Box(Modifier.padding(pad).fillMaxSize()) {
             LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 96.dp), modifier = Modifier.fillMaxSize()) {
                 item {
-                    OutlinedTextField(
-                        query, { query = it }, placeholder = { Text("Buscar por nombre, alias, trabajo…") },
-                        leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true,
-                        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Borrar") } },
-                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 40.dp, top = 8.dp, bottom = 8.dp),
-                        shape = MaterialTheme.shapes.extraLarge,
-                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 36.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            query, { query = it }, placeholder = { Text("Buscar…") },
+                            leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true,
+                            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, "Borrar") } },
+                            modifier = Modifier.weight(1f),
+                            shape = MaterialTheme.shapes.extraLarge,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        // Nombre real ↔ apodo
+                        FilledTonalButton(
+                            onClick = { vm.updateSettings { it.copy(contactsByAlias = !byAlias) } },
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                        ) { Text(if (byAlias) "Apodo" else "Nombre", maxLines = 1) }
+                    }
                 }
                 if (showBirthdays) item {
                     Card(
@@ -138,7 +177,19 @@ fun ContactsScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAdd: () -> Unit
                         )
                     }
                     items(list, key = { it.uid }) { c ->
-                        ContactRow(c, onClick = { onOpen(c.uid) }, onCall = { Actions.call(ctx, c.phone) })
+                        val isSel = c.uid in selected
+                        val toggle = { selected = if (isSel) selected - c.uid else selected + c.uid }
+                        if (selecting) ContactRow(
+                            c, nameOf(c),
+                            onClick = toggle, onLongClick = toggle, onCall = null,
+                            trailing = { Checkbox(isSel, { toggle() }) },
+                        ) else SwipeableContactRow(
+                            c, nameOf(c),
+                            onOpen = { onOpen(c.uid) },
+                            onLongPress = { selecting = true; selected = setOf(c.uid) },
+                            onCall = { Actions.call(ctx, c.phone) },
+                            onDelete = { confirmDelete = setOf(c.uid) },
+                        )
                     }
                 }
             }
@@ -171,6 +222,20 @@ fun ContactsScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAdd: () -> Unit
             }
         }
     }
+    confirmDelete?.let { ids ->
+        val names = contacts.filter { it.uid in ids }.map { nameOf(it) }
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            icon = { Icon(Icons.Default.Delete, null) },
+            title = { Text(if (ids.size == 1) "¿Eliminar a ${names.firstOrNull() ?: "este contacto"}?" else "¿Eliminar ${ids.size} contactos?") },
+            text = { Text("Dejaréis de ver los datos el uno del otro. Podéis volver a agregaros con el código.") },
+            confirmButton = {
+                TextButton(onClick = { vm.removeContacts(ids); confirmDelete = null; exitSelection() }) { Text("Eliminar") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancelar") } },
+        )
+    }
+    BackHandler(enabled = selecting) { exitSelection() }
 }
 
 /** Índice A-Z lateral: tocar o arrastrar salta a la letra; resalta por dónde vas. */
@@ -227,18 +292,74 @@ private fun AlphabetIndex(
     }
 }
 
+/**
+ * Contacto deslizable: → (a la derecha) llamar, ← (a la izquierda) eliminar (con confirmación).
+ * La fila vuelve a su sitio tras la acción.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ContactRow(c: UserProfile, onClick: () -> Unit, onCall: () -> Unit) {
+fun SwipeableContactRow(
+    c: UserProfile,
+    name: String,
+    onOpen: () -> Unit,
+    onLongPress: () -> Unit,
+    onCall: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val canCall = c.phone.isNotBlank()
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { v ->
+            when (v) {
+                SwipeToDismissBoxValue.StartToEnd -> if (canCall) onCall()
+                SwipeToDismissBoxValue.EndToStart -> onDelete()
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+            false // nunca se queda descartada: vuelve a su sitio
+        },
+        positionalThreshold = { it * 0.35f },
+    )
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = canCall,
+        backgroundContent = {
+            val toCall = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+            val bg = if (toCall) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error
+            Row(
+                Modifier.fillMaxSize().background(bg).padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (toCall) Arrangement.Start else Arrangement.End,
+            ) {
+                Icon(if (toCall) Icons.Default.Call else Icons.Default.Delete, null, tint = Color.White)
+                Spacer(Modifier.width(8.dp))
+                Text(if (toCall) "Llamar" else "Eliminar", color = Color.White, fontWeight = FontWeight.SemiBold)
+            }
+        },
+    ) {
+        ContactRow(c, name, onClick = onOpen, onLongClick = onLongPress, onCall = if (canCall) onCall else null)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ContactRow(
+    c: UserProfile,
+    name: String,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
+    onCall: (() -> Unit)?,
+    trailing: (@Composable () -> Unit)? = null,
+) {
     ListItem(
-        modifier = Modifier.clickable(onClick = onClick).padding(end = 28.dp),
+        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(end = 28.dp),
         leadingContent = { Avatar(c.photo, c.fullName, 48.dp) },
-        headlineContent = { Text(c.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
-            val sub = c.status.ifBlank { listOf(c.job, if (c.alias.isNotBlank()) c.fullName else "").filter { it.isNotBlank() }.joinToString(" · ") }
+            val other = if (name == c.fullName) c.alias else c.fullName.takeIf { it != name }.orEmpty()
+            val sub = c.status.ifBlank { listOf(c.job, other).filter { it.isNotBlank() }.joinToString(" · ") }
             if (sub.isNotBlank()) Text(sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
-        trailingContent = {
-            if (c.phone.isNotBlank()) IconButton(onClick = onCall) {
+        trailingContent = trailing ?: {
+            if (onCall != null) IconButton(onClick = onCall) {
                 Icon(Icons.Default.Call, "Llamar", tint = MaterialTheme.colorScheme.primary)
             }
         },

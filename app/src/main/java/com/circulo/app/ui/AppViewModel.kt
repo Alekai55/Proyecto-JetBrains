@@ -160,6 +160,13 @@ class AppViewModel : ViewModel() {
     fun sendRequest(code: String) = run { repo.sendRequest(code, myProfile.value?.displayName ?: "") }
     fun accept(r: ContactRequest) = run("¡Contacto añadido!") { repo.accept(r); null }
     fun reject(r: ContactRequest) = run { repo.reject(r); null }
+    fun removeContacts(uids: Collection<String>) = run(if (uids.size == 1) "Contacto eliminado" else "${uids.size} contactos eliminados") {
+        uids.forEach { repo.removeContact(it) }
+        groups.value.filter { g -> g.memberIds.any { it in uids } }
+            .forEach { g -> repo.saveGroup(g.copy(memberIds = g.memberIds - uids.toSet())) }
+        null
+    }
+
     fun removeContact(uid: String) = run("Contacto eliminado") {
         repo.removeContact(uid)
         groups.value.filter { uid in it.memberIds }.forEach { repo.saveGroup(it.copy(memberIds = it.memberIds - uid)) }
