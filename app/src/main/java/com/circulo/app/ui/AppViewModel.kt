@@ -112,6 +112,21 @@ class AppViewModel : ViewModel() {
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
+    init {
+        // Si falla la lectura de lo compartido, avisar (si no, las tarjetas salen vacías sin motivo aparente)
+        viewModelScope.launch {
+            repo.sharedReadError.filterNotNull().distinctUntilChanged().collect { msg ->
+                _messages.trySend(
+                    when {
+                        "index" in msg.lowercase() || "FAILED_PRECONDITION" in msg -> "Falta el índice de Firestore para los datos compartidos (fields · readers)"
+                        "PERMISSION_DENIED" in msg -> "Permiso denegado al leer datos compartidos: publica las reglas de Firestore"
+                        else -> "No se pueden leer los datos que te comparten"
+                    },
+                )
+            }
+        }
+    }
+
     private val _busy = MutableStateFlow(false)
     val busy = _busy.asStateFlow()
 

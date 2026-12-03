@@ -113,7 +113,8 @@ fun ShareLocationDialog(to: UserProfile?, me: UserProfile?, onDismiss: () -> Uni
 fun ProfileDetails(p: UserProfile, isMe: Boolean = false) {
     val ctx = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionCard("Contacto") {
+        // Solo las secciones con datos (si no te comparte algo, no aparece una tarjeta vacía)
+        if (listOf(p.phone, p.email, p.socials, p.homeAddress).any { it.isNotBlank() }) SectionCard("Contacto") {
             InfoRow(Icons.Default.Phone, "Teléfono · toca para llamar", p.phone, onClick = { Actions.call(ctx, p.phone) })
             InfoRow(Icons.Default.Email, "Email", p.email, onClick = { Actions.email(ctx, p.email) })
             InfoRow(Icons.Default.AlternateEmail, "Redes", p.socials)

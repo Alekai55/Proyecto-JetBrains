@@ -226,6 +226,9 @@ class Repository(
         else user(u).collection("contacts").snapshots().map { s -> s.documents.map { it.id } }.catch { emit(emptyList()) }
     }
 
+    /** Último error al leer lo que me comparten (índice que falta, reglas sin publicar…). */
+    val sharedReadError = MutableStateFlow<String?>(null)
+
     /** Documentos de categorías que otros comparten conmigo (una sola consulta para todos). */
     private fun sharedWithMe(me: String) = db.collectionGroup("fields").whereArrayContains("readers", me)
 
@@ -258,8 +261,14 @@ class Repository(
                     bases.values.map { mergeShared(it, shared[it.uid]) }.sortedBy { it.displayName.lowercase() },
                 )
             }
-            val sharedReg = sharedWithMe(me).addSnapshotListener { snap, _ ->
+            val sharedReg = sharedWithMe(me).addSnapshotListener { snap, err ->
+                if (err != null) {
+                    // Antes se ignoraba y la tarjeta de los contactos salía vacía sin explicación
+                    android.util.Log.e("Circulo", "No se pueden leer los datos compartidos conmigo", err)
+                    sharedReadError.value = err.message ?: err.toString()
+                }
                 snap ?: return@addSnapshotListener
+                sharedReadError.value = null
                 shared = groupShared(snap.documents)
                 publish()
             }

@@ -19,7 +19,7 @@ import com.circulo.app.ui.AppViewModel
 import com.circulo.app.ui.components.BackTopBar
 import com.circulo.app.ui.privacy.WhatTheySeeCard
 
-private enum class ContactSheet { THEIR_CARD, WHAT_I_SHARE }
+private enum class ContactSheet { WHAT_I_SHARE }
 
 /** Categorías con algún dato visible: lo que este contacto comparte conmigo. */
 private fun UserProfile.sharedCategories(): List<Category> =
@@ -33,10 +33,8 @@ private fun UserProfile.sharedCategories(): List<Category> =
     }
 
 /**
- * Ficha de un contacto: cabecera, acciones rápidas y dos botones:
- * - "Su tarjeta": los datos que el contacto comparte contigo.
- * - "Lo que compartes": qué ve de ti (heredar / permitir / ocultar por categoría).
- * La papelera de arriba elimina el contacto.
+ * Ficha de un contacto: cabecera, acciones rápidas, SU TARJETA a la vista (lo que te comparte
+ * y qué no) y abajo el botón "Lo que compartes con…". La papelera de arriba elimina el contacto.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,12 +63,34 @@ fun ContactDetailScreen(vm: AppViewModel, uid: String, onBack: () -> Unit) {
         ) {
             ProfileHeader(p)
             QuickActions(p, me)
-            BigButton(
-                emoji = "🪪",
-                title = "Su tarjeta",
-                subtitle = if (shared.isEmpty()) "Solo comparte lo básico contigo"
-                else "Comparte contigo: " + shared.joinToString(", ") { it.label },
-            ) { sheet = ContactSheet.THEIR_CARD }
+
+            // Su tarjeta: lo que esta persona comparte contigo, directamente a la vista
+            Text(
+                "🪪 Tarjeta de ${p.displayName}", style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            )
+            if (shared.isEmpty()) OutlinedCard(Modifier.fillMaxWidth()) {
+                Text(
+                    "${p.displayName} todavía solo comparte contigo lo básico (nombre, foto y estado).\n\n" +
+                        "Cuando te dé permiso o te incluya en uno de sus círculos, sus datos aparecerán aquí al momento.",
+                    textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                )
+            } else ProfileDetails(p)
+
+            val hidden = Category.entries - shared.toSet()
+            if (shared.isNotEmpty() && hidden.isNotEmpty()) OutlinedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("🔒 No comparte contigo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        hidden.joinToString("  ·  ") { "${it.emoji} ${it.label}" },
+                        style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            // Abajo: lo que tú compartes con esta persona
             BigButton(
                 emoji = "🔒",
                 title = "Lo que compartes con ${p.displayName}",
@@ -82,15 +102,6 @@ fun ContactDetailScreen(vm: AppViewModel, uid: String, onBack: () -> Unit) {
         if (sheet != null) ModalBottomSheet(onDismissRequest = { sheet = null }) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 when (sheet) {
-                    ContactSheet.THEIR_CARD -> {
-                        SheetTitle("Tarjeta de ${p.displayName}")
-                        if (shared.isEmpty()) Text(
-                            "${p.displayName} aún no comparte más datos contigo. Cuando te incluya en un círculo o te dé permiso, aparecerán aquí.",
-                            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        )
-                        ProfileDetails(p)
-                    }
                     ContactSheet.WHAT_I_SHARE -> {
                         SheetTitle("Lo que compartes con ${p.displayName}")
                         WhatTheySeeCard(vm, p)
