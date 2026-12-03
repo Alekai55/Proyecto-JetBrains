@@ -134,6 +134,8 @@ private fun MainNav(vm: AppViewModel, pendingOpen: String?, onOpenConsumed: () -
                     state = pager,
                     modifier = Modifier.padding(pad).fillMaxSize(),
                     beyondViewportPageCount = 1,
+                    // Solo se cambia de pestaña con la barra inferior (al girar el dial se pasaba de pestaña sin querer)
+                    userScrollEnabled = false,
                     key = { Tab.entries[it].name },
                 ) { page ->
                     when (Tab.entries[page]) {
