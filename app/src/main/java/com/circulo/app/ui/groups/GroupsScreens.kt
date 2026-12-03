@@ -135,6 +135,7 @@ fun GroupsScreen(
                 header()
                 if (entries.isNotEmpty()) {
                     CircleDial(entries, open, Modifier.widthIn(max = 420.dp).padding(8.dp))
+                    CircleLegend()
                     Text(
                         "Gira el dial o toca un círculo · toca el centro para abrirlo",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -149,11 +150,11 @@ fun GroupsScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(span = { GridItemSpan(maxLineSpan) }) { header() }
+                item(span = { GridItemSpan(maxLineSpan) }) { Column { header(); if (entries.isNotEmpty()) CircleLegend() } }
                 gridItems(entries, key = { it.key }) { e -> CircleGridCard(e) { open(e) } }
             }
             CirclesView.LIST -> LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = contentPad) {
-                item { header() }
+                item { Column { header(); if (entries.isNotEmpty()) CircleLegend() } }
                 items(entries, key = { it.key }) { e -> CircleListRow(e) { open(e) } }
             }
         }

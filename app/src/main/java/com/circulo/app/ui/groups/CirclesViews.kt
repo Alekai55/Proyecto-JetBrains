@@ -28,7 +28,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -149,6 +152,12 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
             }
             drawPath(path, cs.primary)
             drawCircle(cs.primary.copy(alpha = 0.12f), radius = ringRadius, center = center, style = Stroke(hole.toPx() * 1.15f))
+            // Marca de cada agujero: compartido = órbita con puntos; privado = aro discontinuo
+            entries.forEachIndexed { i, e ->
+                val th = (i * step + rotation.value) * PI.toFloat() / 180f
+                val hc = Offset(center.x + ringRadius * sin(th), center.y - ringRadius * cos(th))
+                drawCircleMark(hc, hole.toPx() / 2 + 5.dp.toPx(), e.shared, cs.primary, rotation.value)
+            }
         }
 
         // Agujeros
@@ -214,11 +223,10 @@ fun CircleGridCard(e: CircleEntry, onOpen: () -> Unit) {
     ElevatedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth().height(150.dp)) {
         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CircleAvatar(e.photo, e.emoji, 40.dp)
+                MarkedCircleAvatar(e, 40.dp)
                 Spacer(Modifier.weight(1f))
                 when {
                     e.pending -> Icon(Icons.Default.HourglassTop, "Pendiente", tint = MaterialTheme.colorScheme.tertiary)
-                    !e.shared -> Icon(Icons.Default.Lock, "Privado", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 }
             }
             Text(e.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -233,7 +241,7 @@ fun CircleGridCard(e: CircleEntry, onOpen: () -> Unit) {
 fun CircleListRow(e: CircleEntry, onOpen: () -> Unit) {
     ListItem(
         modifier = Modifier.clickable(onClick = onOpen),
-        leadingContent = { CircleAvatar(e.photo, e.emoji, 48.dp) },
+        leadingContent = { MarkedCircleAvatar(e, 44.dp) },
         headlineContent = { Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(e.subtitle) },
         trailingContent = {
@@ -243,4 +251,55 @@ fun CircleListRow(e: CircleEntry, onOpen: () -> Unit) {
             }
         },
     )
+}
+
+/**
+ * Distintivo visual: compartido → aro en órbita con 3 puntos (como el logo, "gente alrededor");
+ * privado → aro discontinuo (solo lo ves tú).
+ */
+fun DrawScope.drawCircleMark(c: Offset, r: Float, shared: Boolean, color: Color, spinDeg: Float = 0f) {
+    if (shared) {
+        drawCircle(color, radius = r, center = c, style = Stroke(2.dp.toPx()))
+        repeat(3) { k ->
+            val a = (spinDeg * 0.5f + k * 120f - 90f) * PI.toFloat() / 180f
+            drawCircle(color, radius = 3.5.dp.toPx(), center = Offset(c.x + r * cos(a), c.y + r * sin(a)))
+        }
+    } else {
+        drawCircle(
+            color.copy(alpha = 0.7f), radius = r, center = c,
+            style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))),
+        )
+    }
+}
+
+/** Avatar del círculo con su distintivo (y candado si es privado). */
+@Composable
+fun MarkedCircleAvatar(e: CircleEntry, size: androidx.compose.ui.unit.Dp) {
+    val color = MaterialTheme.colorScheme.primary
+    Box(
+        Modifier.size(size + 14.dp).drawBehind {
+            drawCircleMark(Offset(this.size.width / 2, this.size.height / 2), size.toPx() / 2 + 5.dp.toPx(), e.shared, color)
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        CircleAvatar(e.photo, e.emoji, size)
+        if (!e.shared) Icon(
+            Icons.Default.Lock, "Privado",
+            Modifier.align(Alignment.BottomEnd).size(16.dp)
+                .background(MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp),
+            tint = color,
+        )
+    }
+}
+
+/** Leyenda de los distintivos. */
+@Composable
+fun CircleLegend() {
+    val color = MaterialTheme.colorScheme.primary
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+        Canvas(Modifier.size(20.dp)) { drawCircleMark(center, 7.dp.toPx(), true, color) }
+        Text(" Compartido   ", style = MaterialTheme.typography.labelMedium)
+        Canvas(Modifier.size(20.dp)) { drawCircleMark(center, 7.dp.toPx(), false, color) }
+        Text(" Privado", style = MaterialTheme.typography.labelMedium)
+    }
 }
