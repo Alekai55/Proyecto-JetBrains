@@ -69,7 +69,7 @@ fun FeedScreen(vm: AppViewModel, onOpenContact: (String) -> Unit, onAddMedia: ()
         ) {
             item {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf("📅 Diario", "🍿 Resumen semanal").forEachIndexed { i, label ->
+                    listOf("📅 Diario", "🍿 Semana").forEachIndexed { i, label ->
                         SegmentedButton(
                             selected = tab == i, onClick = { tab = i },
                             shape = SegmentedButtonDefaults.itemShape(i, 2),

@@ -63,7 +63,7 @@ fun SharedCircleCreateScreen(vm: AppViewModel, onBack: () -> Unit, onCreated: (S
                 Button(
                     onClick = { vm.createSharedCircle(name, emoji, cats.ids(), invite.toList(), onCreated) },
                     enabled = name.isNotBlank() && !busy,
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).heightIn(min = 52.dp),
                 ) { Text(if (invite.isEmpty()) "Crear" else "Crear e invitar (${invite.size})") }
             }
         },
@@ -214,13 +214,13 @@ fun CircleAvatar(photo: String, emoji: String, size: androidx.compose.ui.unit.Dp
     else Box(
         modifier.size(size).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
         contentAlignment = Alignment.Center,
-    ) { Text(emoji, fontSize = (size.value * 0.45f).sp) }
+    ) { Text(emoji, fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { (size * 0.45f).toSp() }) }
 }
 
 /** Una acción del círculo (botón cuadrado con icono, texto y, si aplica, "Próximamente"). */
 @Composable
 private fun CircleAction(emoji: String, label: String, soon: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    ElevatedCard(onClick = onClick, modifier = modifier.height(104.dp)) {
+    ElevatedCard(onClick = onClick, modifier = modifier.heightIn(min = 104.dp)) {
         Column(
             Modifier.fillMaxSize().padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

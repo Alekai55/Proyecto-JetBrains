@@ -28,6 +28,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -259,8 +260,16 @@ private fun AlphabetIndex(
             onPick(l)
         }
     }
+    // El índice se adapta al alto disponible: letras más pequeñas en pantallas bajas o en horizontal,
+    // y su tamaño no depende de la escala de fuente (si no, no caben las 28 letras)
+    val density = LocalDensity.current
+    var avail by remember { mutableIntStateOf(0) }
+    val letterPx = if (avail == 0) with(density) { 12.dp.toPx() } else (avail * 0.9f / Alphabet.size).coerceAtMost(with(density) { 14.dp.toPx() })
+    val letterSp = with(density) { (letterPx * 0.82f).toSp() }
+    val lineSp = with(density) { letterPx.toSp() }
+    Box(modifier.fillMaxHeight().onSizeChanged { avail = it.height }, contentAlignment = Alignment.Center) {
     Column(
-        modifier
+        Modifier
             .width(24.dp)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f), CircleShape)
             .padding(vertical = 6.dp)
@@ -279,8 +288,8 @@ private fun AlphabetIndex(
             val isCurrent = l == current
             Text(
                 l,
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
+                fontSize = letterSp,
+                lineHeight = lineSp,
                 fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight.Medium,
                 color = when {
                     isCurrent -> MaterialTheme.colorScheme.primary
@@ -289,6 +298,7 @@ private fun AlphabetIndex(
                 },
             )
         }
+    }
     }
 }
 

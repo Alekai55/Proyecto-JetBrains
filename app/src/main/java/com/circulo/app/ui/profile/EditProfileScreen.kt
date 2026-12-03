@@ -67,7 +67,7 @@ fun EditProfileScreen(vm: AppViewModel, onboarding: Boolean, onDone: () -> Unit,
                 Button(
                     onClick = ::save,
                     enabled = !busy && p.firstName.isNotBlank() && p.phone.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).heightIn(min = 52.dp),
                 ) { Text(if (onboarding) "Empezar" else "Guardar cambios") }
             }
         },

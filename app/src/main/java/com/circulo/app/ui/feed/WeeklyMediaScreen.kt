@@ -47,7 +47,7 @@ fun WeeklyMediaScreen(vm: AppViewModel, onBack: () -> Unit) {
                 Button(
                     onClick = { vm.saveTodayMedia(items.toList(), onBack) },
                     enabled = !busy && loaded,
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).heightIn(min = 52.dp),
                 ) { Text("Compartir con mi círculo") }
             }
         },

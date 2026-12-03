@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -82,7 +83,7 @@ fun CirculoBottomBar(
             Modifier
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
-                .height(if (showLabels) 76.dp else 64.dp)
+                .height((if (showLabels) 76.dp else 64.dp) * LocalDensity.current.fontScale.coerceIn(1f, 1.3f))
                 .shadow(18.dp, shape, ambientColor = cs.primary, spotColor = cs.primary)
                 .clip(shape)
                 .background(pillBg)

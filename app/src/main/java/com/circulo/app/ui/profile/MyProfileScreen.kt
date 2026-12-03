@@ -107,7 +107,7 @@ fun MyProfileScreen(
             }
 
             // Lo esencial: tres cajas
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DataBox(Icons.Default.Phone, "Teléfono", p.phone, Modifier.weight(1f))
                 DataBox(Icons.Default.Email, "Email", p.email, Modifier.weight(1f))
                 DataBox(Icons.Default.Cake, "Cumpleaños", Birthdays.pretty(p.birthday), Modifier.weight(1f))
@@ -161,8 +161,8 @@ fun MyProfileScreen(
 
 @Composable
 private fun DataBox(icon: ImageVector, label: String, value: String, modifier: Modifier) {
-    OutlinedCard(modifier.height(104.dp)) {
-        Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    OutlinedCard(modifier.fillMaxHeight().heightIn(min = 104.dp)) {
+        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(

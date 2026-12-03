@@ -92,7 +92,7 @@ fun AuthScreen(vm: AppViewModel) {
         Spacer(Modifier.height(16.dp))
         Button(
             onClick = { if (register) vm.signUp(email, pass) else vm.signIn(email, pass) },
-            enabled = valid && !busy, modifier = Modifier.fillMaxWidth().height(52.dp),
+            enabled = valid && !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) {
             if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             else Text(if (register) "Crear cuenta" else "Entrar")
@@ -104,7 +104,7 @@ fun AuthScreen(vm: AppViewModel) {
             HorizontalDivider(Modifier.weight(1f))
         }
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = { google() }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+        OutlinedButton(onClick = { google() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text("G", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(10.dp)); Text("Continuar con Google")
         }

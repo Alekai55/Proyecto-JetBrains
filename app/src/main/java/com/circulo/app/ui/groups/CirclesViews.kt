@@ -105,6 +105,8 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
         val sidePx = with(density) { side.toPx() }
         val center = Offset(sidePx / 2, sidePx / 2)
         val ringRadius = sidePx * 0.38f
+        // En pantallas estrechas el centro muestra menos cosas para que no se salgan
+        val compact = side < 340.dp
         // Tamaño de cada agujero según cuántos haya
         val hole = minOf(side * 0.17f, with(density) { (2 * PI.toFloat() * ringRadius / n * 0.78f).toDp() })
 
@@ -180,7 +182,7 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
                 contentAlignment = Alignment.Center,
             ) {
                 if (e.photo.isNotBlank()) com.circulo.app.ui.components.Avatar(e.photo, e.name, hole)
-                else Text(e.emoji, fontSize = (hole.value * 0.42f).sp)
+                else Text(e.emoji, fontSize = with(density) { (hole * 0.42f).toSp() })
                 if (e.pending) Icon(
                     Icons.Default.HourglassTop, null,
                     Modifier.align(Alignment.BottomEnd).size(hole * 0.3f),
@@ -202,14 +204,14 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
             AnimatedContent(e, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "center") { cur ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(12.dp)) {
                     if (cur.photo.isNotBlank()) com.circulo.app.ui.components.Avatar(cur.photo, cur.name, 40.dp)
-                    else Text(cur.emoji, fontSize = 30.sp)
+                    else Text(cur.emoji, fontSize = with(density) { (if (compact) 22.dp else 30.dp).toSp() })
                     Text(
                         cur.name, color = Color.White, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium,
                     )
                     Text(cur.subtitle, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(4.dp))
-                    if (cur.members.isNotEmpty()) AvatarStack(cur.members, 22.dp, 4)
+                    if (!compact && cur.members.isNotEmpty()) AvatarStack(cur.members, 22.dp, 4)
                     Text("Abrir ›", color = Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
                 }
             }
@@ -220,8 +222,8 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
 /** Vista "tarjetas": tarjeta compacta para la cuadrícula de 2 columnas. */
 @Composable
 fun CircleGridCard(e: CircleEntry, onOpen: () -> Unit) {
-    ElevatedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth().height(150.dp)) {
-        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+    ElevatedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MarkedCircleAvatar(e, 40.dp)
                 Spacer(Modifier.weight(1f))

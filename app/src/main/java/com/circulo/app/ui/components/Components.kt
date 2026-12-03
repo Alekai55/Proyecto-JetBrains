@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -42,7 +43,7 @@ fun Avatar(photo: String, name: String, size: Dp = 48.dp, modifier: Modifier = M
             modifier.size(size).clip(CircleShape).background(avatarColors[name.hashCode().absoluteValue % avatarColors.size]),
             contentAlignment = Alignment.Center,
         ) {
-            Text(initials(name), color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.38f).sp)
+            Text(initials(name), color = Color.White, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (size * 0.38f).toSp() })
         }
     }
 }
