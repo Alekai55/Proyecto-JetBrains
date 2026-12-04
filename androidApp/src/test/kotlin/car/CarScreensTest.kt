@@ -13,6 +13,7 @@ import androidx.car.app.testing.ScreenController
 import androidx.car.app.testing.TestCarContext
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
+import com.circulo.android.circles.callableCircles
 import com.circulo.data.DemoRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -39,13 +40,13 @@ class CarScreensTest {
 
     @Test
     fun withoutSessionAsksToSignInOnThePhone() = runTest {
-        assertNull(carCircles(DemoRepository()).first())
+        assertNull(callableCircles(DemoRepository()).first())
     }
 
     @Test
     fun circlesListOnlyPeopleICanCall() = runTest {
         val repository = DemoRepository().apply { signIn("demo@example.com", "demo") }
-        val circles = carCircles(repository).first().orEmpty()
+        val circles = callableCircles(repository).first().orEmpty()
 
         assertEquals(listOf("Los 4", "Familia", "Trabajo"), circles.map { it.name })
         assertEquals(listOf(true, false, false), circles.map { it.isShared })
@@ -68,7 +69,7 @@ class CarScreensTest {
     @Test
     fun tappingSomeoneOpensTheDialer() {
         val repository = DemoRepository().apply { runTest { signIn("demo@example.com", "demo") } }
-        val family = runTestFirst { carCircles(repository).first().orEmpty() }.first { it.name == "Familia" }
+        val family = runTestFirst { callableCircles(repository).first().orEmpty() }.first { it.name == "Familia" }
         val screen = PeopleCarScreen(carContext, family)
         ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
 
