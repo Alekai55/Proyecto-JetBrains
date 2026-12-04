@@ -9,7 +9,7 @@ plugins {
 kotlin {
     android {
         namespace = "com.circulo.shared"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 26
         androidResources { enable = true }
         withHostTest {}

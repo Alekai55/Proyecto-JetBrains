@@ -10,7 +10,9 @@ if (file("google-services.json").exists()) {
 
 android {
     namespace = "com.circulo.android"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.circulo.app"
