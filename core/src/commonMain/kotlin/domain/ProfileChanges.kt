@@ -30,6 +30,7 @@ object ProfileChanges {
             if (old.relationship != new.relationship || old.partnerName != new.partnerName) {
                 when {
                     new.partnerName.isNotBlank() -> change("ahora está con ${new.partnerName}", Category.PARTNER)
+
                     new.relationship != Relationship.UNDISCLOSED ->
                         change("ha actualizado su situación sentimental", Category.PARTNER)
                 }

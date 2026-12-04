@@ -123,7 +123,11 @@ fun SharedCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () -> 
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 CircleSeal(entry, 128.dp)
                 if (settings.alias.isNotBlank()) {
-                    Text("Nombre oficial: ${circle.name}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "Nombre oficial: ${circle.name}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Text(
                     if (circle.isPending) {
@@ -172,6 +176,7 @@ fun SharedCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () -> 
 
         when (sheet) {
             SharedSheet.MEMBERS -> MembersSheet(viewModel, circle, me, contacts, onOpenContact) { sheet = null }
+
             SharedSheet.WHAT_I_SHOW -> InkSheet("Qué muestras", onDismiss = { sheet = null }) {
                 Text(
                     "Lo ven los miembros que son tus contactos. Los demás solo ven tu nombre y tu foto.",
@@ -185,7 +190,9 @@ fun SharedCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () -> 
                     },
                 )
             }
+
             SharedSheet.INVITE -> InviteSheet(viewModel, circle, contacts) { sheet = null }
+
             null -> Unit
         }
     }

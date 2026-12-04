@@ -38,8 +38,7 @@ data class SharedCircle(
     val missingToActivate: Int get() = (MIN_MEMBERS - memberIds.size).coerceAtLeast(0)
 
     /** Mi alias si lo tengo; si no, el nombre oficial. */
-    fun displayName(settings: CircleSettings?): String =
-        settings?.alias?.takeIf { it.isNotBlank() } ?: name
+    fun displayName(settings: CircleSettings?): String = settings?.alias?.takeIf { it.isNotBlank() } ?: name
 
     companion object {
         const val MIN_MEMBERS = 3

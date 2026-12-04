@@ -39,15 +39,9 @@ data class Access(val allowed: Boolean, val source: AccessSource)
  * 3. Si no está en ningún círculo, [PrivacySettings.defaultCategories].
  */
 object PrivacyResolver {
-    fun circlesOf(contact: String, circles: List<PrivateCircle>): List<PrivateCircle> =
-        circles.filter { contact in it.memberIds }
+    fun circlesOf(contact: String, circles: List<PrivateCircle>): List<PrivateCircle> = circles.filter { contact in it.memberIds }
 
-    fun access(
-        contact: String,
-        category: Category,
-        circles: List<PrivateCircle>,
-        privacy: PrivacySettings,
-    ): Access {
+    fun access(contact: String, category: Category, circles: List<PrivateCircle>, privacy: PrivacySettings): Access {
         privacy.overrideFor(contact, category)?.let { return Access(it, AccessSource.Override(it)) }
         val own = circlesOf(contact, circles)
         if (own.isEmpty()) return Access(category.id in privacy.defaultCategories, AccessSource.Default)
@@ -59,11 +53,8 @@ object PrivacyResolver {
         Category.entries.filterTo(mutableSetOf()) { access(contact, it, circles, privacy).allowed }
 
     /** Lectores de cada categoría, ordenados para poder comparar y no escribir de más. */
-    fun readers(
-        contacts: List<String>,
-        circles: List<PrivateCircle>,
-        privacy: PrivacySettings,
-    ): Map<Category, List<String>> = Category.entries.associateWith { category ->
-        contacts.filter { access(it, category, circles, privacy).allowed }.sorted()
-    }
+    fun readers(contacts: List<String>, circles: List<PrivateCircle>, privacy: PrivacySettings): Map<Category, List<String>> =
+        Category.entries.associateWith { category ->
+            contacts.filter { access(it, category, circles, privacy).allowed }.sorted()
+        }
 }

@@ -237,12 +237,7 @@ fun InkListRow(
 
 /** Selector de varias opciones en una fila, con la elegida rellena en tinta. */
 @Composable
-fun <T> InkChoice(
-    options: List<Pair<String, T>>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun <T> InkChoice(options: List<Pair<String, T>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val shape = MaterialTheme.shapes.small
     val ink = MaterialTheme.colorScheme.onBackground
     Row(modifier.fillMaxWidth().border(1.dp, ink, shape).clip(shape)) {

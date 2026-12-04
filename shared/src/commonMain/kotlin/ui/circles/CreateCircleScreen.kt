@@ -37,12 +37,7 @@ import com.circulo.ui.privacy.CategoryPicker
  * En los compartidos se elige qué muestro y a quién invito; en los privados, quién está dentro.
  */
 @Composable
-fun CreateCircleScreen(
-    viewModel: AppViewModel,
-    shared: Boolean,
-    onBack: () -> Unit,
-    onCreated: (id: String, shared: Boolean) -> Unit,
-) {
+fun CreateCircleScreen(viewModel: AppViewModel, shared: Boolean, onBack: () -> Unit, onCreated: (id: String, shared: Boolean) -> Unit) {
     val contacts by viewModel.contacts.collectAsState()
     var name by rememberSaveable { mutableStateOf("") }
     var categories by remember { mutableStateOf(CircleTemplate.CLOSE_FRIENDS.categories) }

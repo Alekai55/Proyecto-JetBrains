@@ -61,12 +61,8 @@ data class DailyEntry(val day: String, val person: UserProfile, val item: MediaI
  * igual con los datos de demostración que con Firebase.
  */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-class AppViewModel(
-    private val repository: CirculoRepository,
-    private val settingsStore: SettingsStore = SettingsStore(),
-) : ViewModel() {
-    private fun <T> Flow<T>.state(initial: T): StateFlow<T> =
-        stateIn(viewModelScope, SharingStarted.Eagerly, initial)
+class AppViewModel(private val repository: CirculoRepository, private val settingsStore: SettingsStore = SettingsStore()) : ViewModel() {
+    private fun <T> Flow<T>.state(initial: T): StateFlow<T> = stateIn(viewModelScope, SharingStarted.Eagerly, initial)
 
     val settings: StateFlow<AppSettings> = settingsStore.appSettings
 
@@ -190,8 +186,7 @@ class AppViewModel(
 
     // Privacidad
 
-    fun categoriesFor(contactUid: String): Set<Category> =
-        PrivacyResolver.categoriesFor(contactUid, privacyCircles.value, privacy.value)
+    fun categoriesFor(contactUid: String): Set<Category> = PrivacyResolver.categoriesFor(contactUid, privacyCircles.value, privacy.value)
 
     fun setDefaultCategories(categories: Set<Category>) = launchAction {
         repository.savePrivacy(privacy.value.copy(defaultCategories = categories.map { it.id }))
@@ -264,14 +259,10 @@ class AppViewModel(
 
     fun circleMembers(circleId: String): Flow<List<CircleMember>> = repository.circleMembers(circleId)
 
-    fun createSharedCircle(
-        name: String,
-        categories: Set<Category>,
-        invite: List<String>,
-        onCreated: (String) -> Unit,
-    ) = launchAction(if (invite.isEmpty()) "Círculo creado" else "Círculo creado e invitaciones enviadas") {
-        onCreated(repository.createSharedCircle(name.trim(), categories.map { it.id }, invite))
-    }
+    fun createSharedCircle(name: String, categories: Set<Category>, invite: List<String>, onCreated: (String) -> Unit) =
+        launchAction(if (invite.isEmpty()) "Círculo creado" else "Círculo creado e invitaciones enviadas") {
+            onCreated(repository.createSharedCircle(name.trim(), categories.map { it.id }, invite))
+        }
 
     fun inviteToCircle(circleId: String, uids: List<String>) =
         launchAction("Invitaciones enviadas") { repository.inviteToCircle(circleId, uids) }
@@ -284,10 +275,9 @@ class AppViewModel(
         repository.joinCircleByCode(code.trim().uppercase(), categories.map { it.id })
     }
 
-    fun acceptCircleInvite(invite: CircleInvite, categories: Set<Category>) =
-        launchAction("Te has unido a ${invite.circleName}") {
-            repository.acceptCircleInvite(invite, categories.map { it.id })
-        }
+    fun acceptCircleInvite(invite: CircleInvite, categories: Set<Category>) = launchAction("Te has unido a ${invite.circleName}") {
+        repository.acceptCircleInvite(invite, categories.map { it.id })
+    }
 
     fun rejectCircleInvite(invite: CircleInvite) = launchAction { repository.rejectCircleInvite(invite) }
 

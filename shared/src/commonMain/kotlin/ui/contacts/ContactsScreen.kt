@@ -245,7 +245,9 @@ fun ContactsScreen(
                     }
                     items(list, key = { it.key }) { entry ->
                         if (entry is ListEntry.Agenda) {
-                            AgendaRow(entry.contact, onOpen = { onOpenAgenda(entry.contact.id) }, modifier = Modifier.padding(end = IndexGap))
+                            AgendaRow(entry.contact, onOpen = {
+                                onOpenAgenda(entry.contact.id)
+                            }, modifier = Modifier.padding(end = IndexGap))
                             return@items
                         }
                         val contact = (entry as ListEntry.Member).profile

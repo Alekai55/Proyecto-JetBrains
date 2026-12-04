@@ -89,9 +89,15 @@ fun EditProfileScreen(viewModel: AppViewModel, isOnboarding: Boolean, onDone: ()
             InkTextField(draft.socials, { draft = draft.copy(socials = it) }, "Redes sociales")
 
             SectionTitle(Category.BIRTHDAY)
-            InkTextField(draft.birthday, { draft = draft.copy(birthday = it.trim()) }, "Fecha (aaaa-mm-dd)", keyboardType = KeyboardType.Number)
+            InkTextField(draft.birthday, {
+                draft = draft.copy(birthday = it.trim())
+            }, "Fecha (aaaa-mm-dd)", keyboardType = KeyboardType.Number)
             if (!birthdayValid) {
-                Text("Escribe la fecha como 2004-03-14.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+                Text(
+                    "Escribe la fecha como 2004-03-14.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
             }
 
             SectionTitle(Category.HOME)
@@ -117,13 +123,22 @@ fun EditProfileScreen(viewModel: AppViewModel, isOnboarding: Boolean, onDone: ()
             SectionTitle(Category.PETS)
             draft.pets.forEachIndexed { index, pet ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    InkTextField(pet.name, { value -> draft = draft.copy(pets = draft.pets.replaced(index, pet.copy(name = value))) }, "Nombre", modifier = Modifier.weight(1f))
+                    InkTextField(pet.name, { value ->
+                        draft = draft.copy(pets = draft.pets.replaced(index, pet.copy(name = value)))
+                    }, "Nombre", modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
-                    InkTextField(pet.species, { value -> draft = draft.copy(pets = draft.pets.replaced(index, pet.copy(species = value))) }, "Especie", modifier = Modifier.weight(1f))
-                    InkIconButton(InkIcon.CLOSE, "Quitar mascota") { draft = draft.copy(pets = draft.pets.filterIndexed { i, _ -> i != index }) }
+                    InkTextField(pet.species, { value ->
+                        draft = draft.copy(pets = draft.pets.replaced(index, pet.copy(species = value)))
+                    }, "Especie", modifier = Modifier.weight(1f))
+                    InkIconButton(InkIcon.CLOSE, "Quitar mascota") {
+                        draft =
+                            draft.copy(pets = draft.pets.filterIndexed { i, _ -> i != index })
+                    }
                 }
             }
-            InkButton("Añadir mascota", onClick = { draft = draft.copy(pets = draft.pets + Pet()) }, style = InkButtonStyle.TEXT, icon = InkIcon.PLUS)
+            InkButton("Añadir mascota", onClick = {
+                draft = draft.copy(pets = draft.pets + Pet())
+            }, style = InkButtonStyle.TEXT, icon = InkIcon.PLUS)
 
             SectionTitle(Category.TASTES)
             InkTextField(

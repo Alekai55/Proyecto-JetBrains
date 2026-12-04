@@ -176,11 +176,15 @@ fun DeviceAccessScreen(agenda: DeviceContactsState, onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
                 agenda.hasAccess -> Text(
-                    "Ya tienes la agenda conectada: ${contactCount(agenda.contacts.size)}. Puedes quitar el permiso cuando quieras en los ajustes del sistema.",
+                    "Ya tienes la agenda conectada: ${contactCount(
+                        agenda.contacts.size,
+                    )}. Puedes quitar el permiso cuando quieras en los ajustes del sistema.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
                 else -> InkButton(
                     "Permitir acceso a la agenda",
                     onClick = agenda::requestAccess,

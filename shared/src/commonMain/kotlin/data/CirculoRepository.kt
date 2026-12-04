@@ -53,6 +53,7 @@ interface CirculoRepository {
     suspend fun inviteToCircle(circleId: String, uids: List<String>)
     suspend fun acceptCircleInvite(invite: CircleInvite, categories: List<String>)
     suspend fun rejectCircleInvite(invite: CircleInvite)
+
     /** Nombre e id del círculo de un código, para enseñarlo antes de unirse. */
     suspend fun previewCircleCode(code: String): CirclePreview
 

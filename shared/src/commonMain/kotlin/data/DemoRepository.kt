@@ -208,16 +208,30 @@ internal object DemoData {
 
     val contacts = listOf(
         UserProfile(
-            uid = "ana", firstName = "Ana", lastName = "Ruiz", phone = "600 000 003", status = "En Asturias",
-            birthday = "2003-12-09", pets = listOf(Pet("Kiwi", "Gato")),
+            uid = "ana",
+            firstName = "Ana",
+            lastName = "Ruiz",
+            phone = "600 000 003",
+            status = "En Asturias",
+            birthday = "2003-12-09",
+            pets = listOf(Pet("Kiwi", "Gato")),
         ),
         UserProfile(
-            uid = "luis", firstName = "Luis", lastName = "Gómez", phone = "600 000 004",
-            job = "Diseñador", workSchedule = "L-V 9:00-17:00",
+            uid = "luis",
+            firstName = "Luis",
+            lastName = "Gómez",
+            phone = "600 000 004",
+            job = "Diseñador",
+            workSchedule = "L-V 9:00-17:00",
         ),
         UserProfile(
-            uid = "pablo", firstName = "Pablo", lastName = "Sanz", alias = "Pablete", phone = "600 000 005",
-            relationship = Relationship.PARTNERED, partnerName = "Irene",
+            uid = "pablo",
+            firstName = "Pablo",
+            lastName = "Sanz",
+            alias = "Pablete",
+            phone = "600 000 005",
+            relationship = Relationship.PARTNERED,
+            partnerName = "Irene",
         ),
         UserProfile(
             uid = "mama", firstName = "Carmen", lastName = "Martín", alias = "Mamá", phone = "600 000 001",
@@ -253,8 +267,12 @@ internal object DemoData {
 
     val sharedCircles = listOf(
         SharedCircle(
-            id = "los4", name = "Los 4", memberIds = listOf(ME, "ana", "luis", "pablo"),
-            createdBy = "ana", activated = true, code = "LOS4XY",
+            id = "los4",
+            name = "Los 4",
+            memberIds = listOf(ME, "ana", "luis", "pablo"),
+            createdBy = "ana",
+            activated = true,
+            code = "LOS4XY",
         ),
     )
 
@@ -273,7 +291,10 @@ internal object DemoData {
     val feed = listOf(
         FeedEvent(id = "e1", ownerUid = "ana", ownerName = "Ana", text = "ha cambiado su estado: En Asturias", at = BASE_TIME),
         FeedEvent(
-            id = "e2", ownerUid = "luis", ownerName = "Luis", kind = FeedEvent.Kind.MEDIA,
+            id = "e2",
+            ownerUid = "luis",
+            ownerName = "Luis",
+            kind = FeedEvent.Kind.MEDIA,
             media = MediaItem("Severance", MediaType.SERIES, rating = 5, day = "2026-12-03"),
             at = BASE_TIME - 5 * HOUR,
         ),

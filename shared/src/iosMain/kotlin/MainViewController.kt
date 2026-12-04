@@ -11,5 +11,4 @@ import platform.UIKit.UIViewController
  * @param useFirebase `true` si la app tiene `GoogleService-Info.plist` y ha llamado a `FirebaseApp.configure()`.
  */
 @Suppress("FunctionName", "unused")
-fun MainViewController(useFirebase: Boolean): UIViewController =
-    ComposeUIViewController { App(Repositories.get(useFirebase)) }
+fun MainViewController(useFirebase: Boolean): UIViewController = ComposeUIViewController { App(Repositories.get(useFirebase)) }

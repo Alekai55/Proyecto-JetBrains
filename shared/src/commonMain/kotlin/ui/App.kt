@@ -76,14 +76,19 @@ fun App(repository: CirculoRepository? = null) {
             val auth by viewModel.authState.collectAsState()
             if (!settings.onboardingDone) {
                 OnboardingScreen(onFinish = { viewModel.updateSettings { it.copy(onboardingDone = true) } })
-            } else when (auth) {
-                AuthState.Loading -> CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-                AuthState.SignedOut -> AuthScreen(viewModel)
-                AuthState.NeedsProfile -> EditProfileScreen(viewModel, isOnboarding = true, onDone = {}, onBack = null)
-                AuthState.Ready -> MainNavigation(viewModel)
+            } else {
+                when (auth) {
+                    AuthState.Loading -> CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+
+                    AuthState.SignedOut -> AuthScreen(viewModel)
+
+                    AuthState.NeedsProfile -> EditProfileScreen(viewModel, isOnboarding = true, onDone = {}, onBack = null)
+
+                    AuthState.Ready -> MainNavigation(viewModel)
+                }
             }
             MessageBanner(viewModel.messages, Modifier.align(Alignment.TopCenter))
         }
@@ -172,6 +177,7 @@ private fun HomeTabs(viewModel: AppViewModel, deviceAgenda: DeviceContactsState,
                     onOpenContact = { navController.navigate(Routes.Contact(it)) },
                     onShareMyDay = { navController.navigate(Routes.MyDay) },
                 )
+
                 Tab.CONTACTS -> ContactsScreen(
                     viewModel = viewModel,
                     deviceAgenda = deviceAgenda,
@@ -180,18 +186,21 @@ private fun HomeTabs(viewModel: AppViewModel, deviceAgenda: DeviceContactsState,
                     onConnectAgenda = { navController.navigate(Routes.AgendaAccess) },
                     onAdd = { navController.navigate(Routes.AddContact) },
                 )
+
                 Tab.CIRCLES -> CirclesScreen(
                     viewModel = viewModel,
                     onOpenShared = { navController.navigate(Routes.SharedCircle(it)) },
                     onOpenPrivate = { navController.navigate(Routes.PrivateCircle(it)) },
                     onCreate = { navController.navigate(Routes.CreateCircle(it)) },
                 )
+
                 Tab.ME -> MeScreen(
                     viewModel = viewModel,
                     onEdit = { navController.navigate(Routes.EditProfile) },
                     onPreviewAs = { navController.navigate(Routes.PreviewAs(it)) },
                     onMyDay = { navController.navigate(Routes.MyDay) },
                 )
+
                 Tab.SETTINGS -> SettingsScreen(
                     viewModel = viewModel,
                     deviceAgenda = deviceAgenda,

@@ -68,6 +68,7 @@ fun TabBar(
                                 .padding(7.dp)
                                 .background(if (isSelected) CirculoPalette.Coral else ink, CircleShape),
                         )
+
                         showLabels -> Row(verticalAlignment = Alignment.Top) {
                             Text(
                                 text = tab.label,
@@ -77,6 +78,7 @@ fun TabBar(
                             )
                             if (badge > 0) BadgeDot()
                         }
+
                         else -> Row(verticalAlignment = Alignment.Top) {
                             Text(
                                 text = tab.label.take(1),

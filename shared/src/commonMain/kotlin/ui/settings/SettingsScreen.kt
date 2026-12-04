@@ -45,12 +45,7 @@ import com.circulo.ui.privacy.CategoryPicker
 
 /** Ajustes: apariencia, privacidad, avisos, ayuda y cuenta. */
 @Composable
-fun SettingsScreen(
-    viewModel: AppViewModel,
-    deviceAgenda: DeviceContactsState,
-    onShowGuide: () -> Unit,
-    onOpenAgendaAccess: () -> Unit,
-) {
+fun SettingsScreen(viewModel: AppViewModel, deviceAgenda: DeviceContactsState, onShowGuide: () -> Unit, onOpenAgendaAccess: () -> Unit) {
     val settings by viewModel.settings.collectAsState()
     val privacy by viewModel.privacy.collectAsState()
     var editingDefault by remember { mutableStateOf(false) }
@@ -190,7 +185,8 @@ fun SettingsScreen(
     if (pushSoon) {
         ComingSoonDialog(
             title = "Avisos",
-            description = "Los avisos llegarán como notificaciones privadas: en la pantalla de bloqueo solo dirán «Novedades en Círculo», sin nombres ni datos.",
+            description = "Los avisos llegarán como notificaciones privadas: en la pantalla de bloqueo solo dirán " +
+                "«Novedades en Círculo», sin nombres ni datos.",
             steps = listOf(
                 "Alguien de tu gente cambia su tarjeta.",
                 "Círculo te avisa una vez cada pocas horas, agrupado.",

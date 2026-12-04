@@ -59,12 +59,7 @@ private enum class ContactPage { THEIR_CARD, WHAT_I_SHARE }
  * comparte) y "Lo que compartes" (heredar, permitir u ocultar cada dato). La papelera elimina.
  */
 @Composable
-fun ContactDetailScreen(
-    viewModel: AppViewModel,
-    uid: String,
-    onBack: () -> Unit,
-    onPreviewAs: (String) -> Unit = {},
-) {
+fun ContactDetailScreen(viewModel: AppViewModel, uid: String, onBack: () -> Unit, onPreviewAs: (String) -> Unit = {}) {
     val contacts by viewModel.contacts.collectAsState()
     val me by viewModel.myProfile.collectAsState()
     val contact = contacts.firstOrNull { it.uid == uid }
@@ -100,6 +95,7 @@ fun ContactDetailScreen(
             )
             when (page) {
                 ContactPage.THEIR_CARD -> TheirCard(contact)
+
                 ContactPage.WHAT_I_SHARE -> {
                     WhatTheySee(viewModel, contact)
                     InkButton(

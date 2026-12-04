@@ -20,15 +20,21 @@ enum class Category(val id: String, val label: String) {
     /** Copia en [base] los campos de esta categoría tomados de [source]. */
     fun merge(base: UserProfile, source: UserProfile): UserProfile = when (this) {
         CONTACT -> base.copy(phone = source.phone, email = source.email, socials = source.socials)
+
         BIRTHDAY -> base.copy(birthday = source.birthday)
+
         HOME -> base.copy(homeAddress = source.homeAddress)
+
         WORK -> base.copy(
             job = source.job,
             workSchedule = source.workSchedule,
             workAddress = source.workAddress,
         )
+
         PARTNER -> base.copy(relationship = source.relationship, partnerName = source.partnerName)
+
         PETS -> base.copy(pets = source.pets)
+
         TASTES -> base.copy(
             hobbies = source.hobbies,
             foodNotes = source.foodNotes,

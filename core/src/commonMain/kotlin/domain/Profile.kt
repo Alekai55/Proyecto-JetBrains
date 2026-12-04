@@ -52,15 +52,13 @@ data class UserProfile(
     )
 
     /** El perfil tal y como lo ve alguien con acceso a [categories]. */
-    fun visibleTo(categories: Set<Category>): UserProfile =
-        categories.fold(basicOnly()) { acc, category -> category.merge(acc, this) }
+    fun visibleTo(categories: Set<Category>): UserProfile = categories.fold(basicOnly()) { acc, category -> category.merge(acc, this) }
 
     /** Lo compartido en "Mi día" durante los últimos [days] días contando [today]. */
-    fun recentMedia(today: LocalDate, days: Int = MEDIA_RETENTION_DAYS): List<MediaItem> =
-        dailyMedia.filter { item ->
-            val date = item.date ?: return@filter false
-            item.title.isNotBlank() && date.daysUntil(today) in 0 until days
-        }
+    fun recentMedia(today: LocalDate, days: Int = MEDIA_RETENTION_DAYS): List<MediaItem> = dailyMedia.filter { item ->
+        val date = item.date ?: return@filter false
+        item.title.isNotBlank() && date.daysUntil(today) in 0 until days
+    }
 
     companion object {
         const val MEDIA_RETENTION_DAYS = 7

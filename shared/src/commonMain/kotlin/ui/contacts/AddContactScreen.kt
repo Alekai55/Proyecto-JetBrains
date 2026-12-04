@@ -54,7 +54,13 @@ fun AddContactScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Avatar("", request.fromName, 40.dp)
                             Spacer(Modifier.width(12.dp))
-                            Text(request.fromName.ifBlank { "Alguien" }, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Text(
+                                request.fromName.ifBlank {
+                                    "Alguien"
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                            )
                             InkButton("Rechazar", onClick = { viewModel.reject(request) }, style = InkButtonStyle.TEXT)
                             InkButton("Aceptar", onClick = { viewModel.accept(request) })
                         }

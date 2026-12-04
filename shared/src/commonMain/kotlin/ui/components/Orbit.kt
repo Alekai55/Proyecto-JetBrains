@@ -20,11 +20,7 @@ import kotlin.math.sin
  * trazo discontinuo, como un borrador que solo ves tú.
  */
 @Composable
-fun Orbit(
-    rings: List<OrbitRing>,
-    modifier: Modifier = Modifier,
-    ink: Color = MaterialTheme.colorScheme.onBackground,
-) {
+fun Orbit(rings: List<OrbitRing>, modifier: Modifier = Modifier, ink: Color = MaterialTheme.colorScheme.onBackground) {
     Canvas(modifier) {
         val maxRadius = min(size.width, size.height) / 2f
         val stroke = 1.5f * density

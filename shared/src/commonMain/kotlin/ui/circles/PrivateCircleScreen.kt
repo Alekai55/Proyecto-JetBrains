@@ -130,7 +130,9 @@ fun PrivateCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () ->
                     title = member.displayName,
                     subtitle = buildString {
                         append(if (seen.isEmpty()) "Solo lo básico" else "Ve ${seen.size} de ${Category.entries.size}")
-                        if (extra.isNotEmpty()) append(" · también " + extra.joinToString(", ") { it.label.lowercase() } + " por otro círculo")
+                        if (extra.isNotEmpty()) {
+                            append(" · también " + extra.joinToString(", ") { it.label.lowercase() } + " por otro círculo")
+                        }
                     },
                     leading = { Avatar(member, 40.dp) },
                     trailing = { InkGlyph(InkIcon.CHEVRON, null, size = 18.dp) },

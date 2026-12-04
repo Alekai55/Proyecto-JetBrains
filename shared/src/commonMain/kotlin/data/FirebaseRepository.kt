@@ -7,18 +7,18 @@ import com.circulo.domain.CircleSettings
 import com.circulo.domain.ContactRequest
 import com.circulo.domain.FeedEvent
 import com.circulo.domain.PrivacyResolver
-import com.circulo.domain.ProfileChanges
 import com.circulo.domain.PrivacySettings
 import com.circulo.domain.PrivateCircle
+import com.circulo.domain.ProfileChanges
 import com.circulo.domain.SharedCircle
 import com.circulo.domain.UserProfile
 import com.circulo.domain.privacyCircles
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.auth
+import dev.gitlive.firebase.firestore.Direction
 import dev.gitlive.firebase.firestore.DocumentReference
 import dev.gitlive.firebase.firestore.DocumentSnapshot
-import dev.gitlive.firebase.firestore.Direction
 import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.FirebaseFirestore
 import dev.gitlive.firebase.firestore.FirebaseFirestoreException
@@ -46,10 +46,8 @@ import kotlin.time.ExperimentalTime
  * - `codes/{code}`, `requests/{from_to}` y los círculos compartidos (`circles`, `circleCodes`, `circleInvites`).
  */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
-class FirebaseRepository(
-    private val auth: FirebaseAuth = Firebase.auth,
-    private val db: FirebaseFirestore = Firebase.firestore,
-) : CirculoRepository {
+class FirebaseRepository(private val auth: FirebaseAuth = Firebase.auth, private val db: FirebaseFirestore = Firebase.firestore) :
+    CirculoRepository {
 
     private val uid: String? get() = auth.currentUser?.uid
 
@@ -160,8 +158,7 @@ class FirebaseRepository(
 
     // region Contactos
 
-    private suspend fun contactIds(me: String): List<String> =
-        user(me).collection("contacts").get().documents.map { it.id }
+    private suspend fun contactIds(me: String): List<String> = user(me).collection("contacts").get().documents.map { it.id }
 
     override fun contacts(): Flow<List<UserProfile>> = whenSignedIn(emptyList()) { me ->
         val ids = user(me).collection("contacts").snapshots.map { snap -> snap.documents.map { it.id } }
@@ -298,10 +295,9 @@ class FirebaseRepository(
         }
     }
 
-    override fun circleMembers(circleId: String): Flow<List<CircleMember>> =
-        circle(circleId).collection("members").snapshots
-            .map { snap -> snap.documents.mapNotNull { doc -> doc.decodeOrNull<CircleMember>()?.copy(uid = doc.id) } }
-            .catch { emit(emptyList()) }
+    override fun circleMembers(circleId: String): Flow<List<CircleMember>> = circle(circleId).collection("members").snapshots
+        .map { snap -> snap.documents.mapNotNull { doc -> doc.decodeOrNull<CircleMember>()?.copy(uid = doc.id) } }
+        .catch { emit(emptyList()) }
 
     override fun circleInvites(): Flow<List<CircleInvite>> = whenSignedIn(emptyList()) { me ->
         db.collection("circleInvites").where { "toUid" equalTo me }.snapshots.map { snap ->
@@ -428,11 +424,13 @@ class FirebaseRepository(
         val batch = db.batch().delete(circleSettingsOf(me).document(circleId))
         when {
             target == null -> Unit
+
             target.memberIds.size <= 2 -> {
                 target.memberIds.forEach { batch.delete(ref.collection("members").document(it)) }
                 if (target.code.isNotBlank()) batch.delete(db.collection("circleCodes").document(target.code))
                 batch.delete(ref)
             }
+
             else -> {
                 batch.updateFields(ref) { "memberIds" to FieldValue.arrayRemove(me) }
                 batch.delete(ref.collection("members").document(me))
@@ -496,8 +494,7 @@ class FirebaseRepository(
 
 private fun DocumentSnapshot.toProfile(): UserProfile? = decodeOrNull<UserProfile>()?.copy(uid = id)
 
-private inline fun <reified T> DocumentSnapshot.decodeOrNull(): T? =
-    if (exists) runCatching { data<T>() }.getOrNull() else null
+private inline fun <reified T> DocumentSnapshot.decodeOrNull(): T? = if (exists) runCatching { data<T>() }.getOrNull() else null
 
 /** Documento `users/{uid}/fields/{categoría}`: los datos de la categoría y quién puede leerlos. */
 @Serializable
@@ -524,4 +521,3 @@ internal object ShareCodes {
 
     fun random(): String = (1..LENGTH).map { ALPHABET.random() }.joinToString("")
 }
-

@@ -3,12 +3,7 @@ package com.circulo.data
 import com.circulo.domain.UserProfile
 
 /** Un contacto de la agenda del móvil, tal y como lo guarda el sistema. */
-data class DeviceContact(
-    val id: String,
-    val name: String,
-    val phones: List<String> = emptyList(),
-    val emails: List<String> = emptyList(),
-)
+data class DeviceContact(val id: String, val name: String, val phones: List<String> = emptyList(), val emails: List<String> = emptyList())
 
 /** Teléfonos escritos de cualquier manera reducidos a una forma comparable. */
 object PhoneNumbers {

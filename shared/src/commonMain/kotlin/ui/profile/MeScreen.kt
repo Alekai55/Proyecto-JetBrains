@@ -74,12 +74,20 @@ fun MeScreen(viewModel: AppViewModel, onEdit: () -> Unit, onPreviewAs: (String) 
                 Spacer(Modifier.height(12.dp))
                 Text(profile.fullName.ifBlank { profile.displayName }, style = MaterialTheme.typography.headlineMedium)
                 if (profile.alias.isNotBlank()) {
-                    Text("«${profile.alias}»", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "«${profile.alias}»",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Text(
                     profile.status.ifBlank { "Toca para poner un estado" },
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (profile.status.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
+                    color = if (profile.status.isBlank()) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onBackground
+                    },
                     modifier = Modifier
                         .padding(top = 10.dp)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)

@@ -59,7 +59,11 @@ fun TemplatePicker(selected: Set<Category>, onChange: (Set<Category>) -> Unit) {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(template.label, style = MaterialTheme.typography.titleMedium)
-                    Text(template.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        template.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (isCurrent) InkGlyph(InkIcon.CHECK, "Seleccionada", tint = MaterialTheme.colorScheme.primary)
             }
@@ -129,7 +133,11 @@ fun WhatTheySee(viewModel: AppViewModel, contact: UserProfile) {
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(category.label, style = MaterialTheme.typography.titleMedium)
-                        Text(sourceText(access), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            sourceText(access),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 InkChoice(
@@ -147,7 +155,9 @@ fun sourceText(access: Access): String {
     val mark = if (access.allowed) "Lo ve" else "No lo ve"
     return when (val source = access.source) {
         is AccessSource.Override -> "$mark · excepción solo para esta persona"
+
         AccessSource.Default -> "$mark · por defecto, no está en ningún círculo"
+
         is AccessSource.Circles ->
             if (source.circles.isEmpty()) {
                 "$mark · ninguno de sus círculos lo permite"

@@ -59,8 +59,7 @@ actual fun rememberDeviceContacts(): DeviceContactsState {
     }
 }
 
-private fun Context.canReadContacts() =
-    checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+private fun Context.canReadContacts() = checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
 
 /** Una sola consulta a `Data` con los teléfonos y correos, agrupados por contacto. */
 private fun readContacts(resolver: ContentResolver): List<DeviceContact> {
