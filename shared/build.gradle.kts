@@ -37,10 +37,12 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(libs.gitlive.auth)
             implementation(libs.gitlive.firestore)
+            implementation(libs.multiplatform.settings)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.multiplatform.settings.test)
         }
     }
 }

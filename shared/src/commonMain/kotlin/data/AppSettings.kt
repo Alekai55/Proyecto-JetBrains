@@ -1,19 +1,24 @@
-package com.circulo.ui
+package com.circulo.data
+
+import kotlinx.serialization.Serializable
 
 /** Cómo se muestran los círculos en Mis Círculos. */
+@Serializable
 enum class CirclesView(val label: String) {
     DIAL("Dial"),
     CARDS("Tarjetas"),
     LIST("Lista"),
 }
 
+@Serializable
 enum class ThemeMode(val label: String) {
     SYSTEM("Sistema"),
     LIGHT("Claro"),
     DARK("Oscuro"),
 }
 
-/** Preferencias de la interfaz. De momento viven en memoria (ver informe: falta persistirlas). */
+/** Preferencias de la interfaz; [SettingsStore] las guarda en el dispositivo. */
+@Serializable
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val circlesView: CirclesView = CirclesView.DIAL,

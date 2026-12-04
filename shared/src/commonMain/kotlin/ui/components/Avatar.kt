@@ -19,9 +19,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.circulo.ui.util.initialsOf
+import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
-import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /** Decodifica una foto JPEG en Base64; `null` si está vacía o no es válida. */
 @OptIn(ExperimentalEncodingApi::class)

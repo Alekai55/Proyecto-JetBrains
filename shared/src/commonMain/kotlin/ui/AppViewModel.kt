@@ -2,7 +2,10 @@ package com.circulo.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.circulo.data.AppSettings
+import com.circulo.data.CirclePreview
 import com.circulo.data.CirculoRepository
+import com.circulo.data.SettingsStore
 import com.circulo.domain.Category
 import com.circulo.domain.CircleInvite
 import com.circulo.domain.CircleMember
@@ -11,8 +14,8 @@ import com.circulo.domain.ContactRequest
 import com.circulo.domain.FeedEvent
 import com.circulo.domain.MediaItem
 import com.circulo.domain.MediaType
-import com.circulo.domain.PrivacySettings
 import com.circulo.domain.PrivacyResolver
+import com.circulo.domain.PrivacySettings
 import com.circulo.domain.PrivateCircle
 import com.circulo.domain.SharedCircle
 import com.circulo.domain.UserProfile
@@ -35,7 +38,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface AuthState {
@@ -56,12 +58,14 @@ data class DailyEntry(val day: String, val person: UserProfile, val item: MediaI
  * igual con los datos de demostración que con Firebase.
  */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-class AppViewModel(private val repository: CirculoRepository) : ViewModel() {
+class AppViewModel(
+    private val repository: CirculoRepository,
+    private val settingsStore: SettingsStore = SettingsStore(),
+) : ViewModel() {
     private fun <T> Flow<T>.state(initial: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.Eagerly, initial)
 
-    private val _settings = MutableStateFlow(AppSettings())
-    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
+    val settings: StateFlow<AppSettings> = settingsStore.appSettings
 
     val currentUid: StateFlow<String?> = repository.currentUid.state(null)
 
@@ -165,7 +169,7 @@ class AppViewModel(private val repository: CirculoRepository) : ViewModel() {
 
     // Ajustes
 
-    fun updateSettings(block: (AppSettings) -> AppSettings) = _settings.update(block)
+    fun updateSettings(block: (AppSettings) -> AppSettings) = settingsStore.update(block)
 
     // Acceso
 
@@ -236,6 +240,10 @@ class AppViewModel(private val repository: CirculoRepository) : ViewModel() {
 
     fun inviteToCircle(circleId: String, uids: List<String>) =
         launchAction("Invitaciones enviadas") { repository.inviteToCircle(circleId, uids) }
+
+    fun previewCircleCode(code: String, onFound: (CirclePreview) -> Unit) = launchAction {
+        onFound(repository.previewCircleCode(code.trim().uppercase()))
+    }
 
     fun joinCircleByCode(code: String, categories: Set<Category>) = launchAction("Te has unido al círculo") {
         repository.joinCircleByCode(code.trim().uppercase(), categories.map { it.id })

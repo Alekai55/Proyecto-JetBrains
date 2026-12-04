@@ -21,10 +21,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.circulo.data.CirclesView
+import com.circulo.data.ThemeMode
 import com.circulo.domain.Category
 import com.circulo.ui.AppViewModel
-import com.circulo.ui.CirclesView
-import com.circulo.ui.ThemeMode
 import com.circulo.ui.components.CheckRow
 import com.circulo.ui.components.ComingSoonBadge
 import com.circulo.ui.components.ComingSoonDialog

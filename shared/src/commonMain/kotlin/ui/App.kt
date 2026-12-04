@@ -26,6 +26,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.circulo.data.CirculoRepository
 import com.circulo.data.DemoRepository
+import com.circulo.data.ThemeMode
 import com.circulo.ui.auth.AuthScreen
 import com.circulo.ui.circles.CirclesScreen
 import com.circulo.ui.circles.CreateCircleScreen

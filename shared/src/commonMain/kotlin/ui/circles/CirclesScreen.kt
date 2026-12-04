@@ -27,10 +27,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.circulo.data.CirclePreview
+import com.circulo.data.CirclesView
 import com.circulo.domain.Category
 import com.circulo.domain.CircleInvite
 import com.circulo.ui.AppViewModel
-import com.circulo.ui.CirclesView
 import com.circulo.ui.components.EmptyState
 import com.circulo.ui.components.InkButton
 import com.circulo.ui.components.InkButtonStyle
@@ -224,13 +225,13 @@ fun JoinCircleDialog(title: String, subtitle: String, onJoin: (Set<Category>) ->
 @Composable
 private fun JoinByCodeDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
     var code by rememberSaveable { mutableStateOf("") }
-    var choosing by remember { mutableStateOf(false) }
-    if (choosing) {
+    var preview by remember { mutableStateOf<CirclePreview?>(null) }
+    preview?.let { found ->
         JoinCircleDialog(
-            title = "Círculo $code",
-            subtitle = "Te unirás al círculo con este código.",
+            title = found.name,
+            subtitle = "Te unirás a «${found.name}» con el código ${found.code}.",
             onJoin = { categories ->
-                viewModel.joinCircleByCode(code, categories)
+                viewModel.joinCircleByCode(found.code, categories)
                 onDismiss()
             },
             onDismiss = onDismiss,
@@ -240,7 +241,13 @@ private fun JoinByCodeDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
     InkDialog(
         title = "Unirme con código",
         onDismiss = onDismiss,
-        confirm = { InkButton("Seguir", onClick = { choosing = true }, enabled = code.length == CIRCLE_CODE_LENGTH) },
+        confirm = {
+            InkButton(
+                "Buscar",
+                onClick = { viewModel.previewCircleCode(code) { preview = it } },
+                enabled = code.length == CIRCLE_CODE_LENGTH,
+            )
+        },
         dismiss = { InkButton("Cancelar", onClick = onDismiss, style = InkButtonStyle.TEXT) },
     ) {
         InkTextField(
