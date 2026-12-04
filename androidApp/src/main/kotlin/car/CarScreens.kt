@@ -45,9 +45,8 @@ fun carCircles(repository: CirculoRepository) = combine(
 }
 
 /** Pantalla principal en el coche: la lista de círculos. */
-class CirclesCarScreen(carContext: CarContext) : Screen(carContext) {
-    private val repository = Repositories.get(BuildConfig.USE_FIREBASE)
-
+class CirclesCarScreen(carContext: CarContext, private val repository: CirculoRepository = Repositories.get(BuildConfig.USE_FIREBASE)) :
+    Screen(carContext) {
     /** `null` mientras no hay sesión iniciada en el móvil. */
     private var circles: List<CarCircle>? = emptyList()
     private var loaded = false

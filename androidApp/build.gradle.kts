@@ -37,10 +37,20 @@ android {
         compose = true
         buildConfig = true
     }
+    // Robolectric necesita los recursos de Android en los tests de las pantallas del coche.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
     implementation(projects.shared)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.car.app)
+
+    testImplementation(libs.androidx.car.app.testing)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
 }
