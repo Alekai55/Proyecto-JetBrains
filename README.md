@@ -6,13 +6,28 @@ Built with **Kotlin Multiplatform** and **Compose Multiplatform** for Android, i
 
 ![Contacts, circles dial, my card and news](docs/screenshots/resumen.png)
 
+## Beyond the app (Android)
+
+Círculo is meant to replace the contacts app, so the people you call most are also reachable without opening it.
+
+**Android Auto.** A calling app built with Car App Library templates: *Circles → person → call*. It lists shared and private circles, but only the people who share their phone number with you. Without a session on the phone the car shows a short message instead.
+
+**Home screen widget.** One circle on the home screen, drawn in the same paper-and-ink style as the app (light and dark). Each person has a call button; the subtitle shows a birthday coming up this week or their status. You pick the circle when you add the widget and can change it later from the widget's settings. Built with Jetpack Glance.
+
+<p>
+  <img src="docs/screenshots/widget.png" alt="Widget with the circle Los 4 on the home screen" width="300">
+  <img src="docs/screenshots/widget_elegir.png" alt="Choosing which circle the widget shows" width="300">
+</p>
+
+**Birthday reminder.** A daily WorkManager job (9:00) checks your contacts and posts a notification with a *Call* button. On the lock screen it only says that someone has a birthday, not who. It needs no server and follows the birthday switch in Settings.
+
 ## Project structure
 
 | Module | Content |
 |---|---|
 | `core/` | Pure domain logic (privacy resolver, shared circles, feed events), tested on Android and iOS. |
 | `shared/` | Firebase repository (GitLive), demo repository, settings and the whole UI in `commonMain`. |
-| `androidApp/` | Android entry point and the Android Auto service (`car/`). |
+| `androidApp/` | Android entry point, Android Auto (`car/`), home screen widget (`widget/`) and birthday reminder (`notify/`). |
 | `iosApp/` | Xcode project that embeds the `Shared` framework. |
 | `legacy-app/` | First Android-only prototype, kept as reference while it is migrated. Not part of the build. |
 
@@ -44,7 +59,7 @@ Built with **Kotlin Multiplatform** and **Compose Multiplatform** for Android, i
 
 ## Tests
 
-`./gradlew :core:allTests :shared:testAndroidHostTest` runs the domain and UI tests. The iOS build and the domain tests on the iOS simulator run in GitHub Actions (`.github/workflows/ios.yml`).
+`./gradlew ktlintCheck :core:allTests :shared:testAndroidHostTest :androidApp:testDebugUnitTest` checks the code style and runs the domain, UI and Android tests. The Android Auto screens are tested with the Car App Library test host (`androidx.car.app:app-testing`) and the reminder notification with Robolectric. The iOS build and the domain tests on the iOS simulator run in GitHub Actions (`.github/workflows/ios.yml`).
 
 ## Demo mode
 
