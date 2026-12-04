@@ -1,61 +1,48 @@
 # Círculo
 
-Libreta de contactos social: cada persona mantiene su tarjeta al día y su gente la ve actualizada.
+Contacts app that works as a small private social network. Everyone keeps their own card up to date and decides what each **circle** (Family, Work, close friends…) and each person can see.
 
-**Stack:** Kotlin 100 % · Jetpack Compose + Material 3 · Navigation (rutas tipadas) · Firebase Auth + Firestore · WorkManager · Glance (widget) · DataStore.
-AGP 9.4.1 · Kotlin 2.2.10 · Gradle 9.9.1 · minSdk 26 · targetSdk 36.
+Built with **Kotlin Multiplatform** and **Compose Multiplatform** for Android, iOS and Android Auto.
 
-## Puesta en marcha (≈10 min)
+## Project structure
 
-1. https://console.firebase.google.com → **Crear proyecto** (plan gratuito Spark vale).
-2. **Añadir app Android** → paquete `com.circulo.app` → descargar `google-services.json` → copiar a `app/`.
-3. **Authentication** → Sign-in method → activar **Correo/contraseña**.
-4. **Firestore Database** → Crear base de datos (región `eur3`) → pestaña **Reglas** → pegar `firestore.rules` → Publicar.
-5. Abrir la carpeta `Circulo` en Android Studio → Run.
-
-> Sin `google-services.json` el build falla en `processDebugGoogleServices`: es lo esperado.
-
-## Funcionalidades
-
-| Área | Detalle |
+| Module | Content |
 |---|---|
-| Perfil | Nombre, alias, teléfono, email, redes, estado, cumpleaños, casa, pareja (nombre opcional), trabajo/horario/dirección, mascotas, hobbies, alergias/dieta, ideas de regalo, foto |
-| Contactos | Se agregan con código de 6 letras → solicitud → aceptar. Datos en tiempo real |
-| Ficha | Teléfono → llamar · Dirección → Google Maps · Cumpleaños → Calendario (evento anual) · SMS · WhatsApp |
-| Mi semana | Series/pelis/juegos/libros/podcasts con valoración. Sugerencias de lo que ve tu círculo |
-| Novedades | "Tu grupo Familia ha visto Dexter", cambios recientes de tus contactos |
-| Notificaciones | Cambios importantes, recomendaciones, cumpleaños (mismo día), pregunta semanal (domingo 19:00) |
-| Grupos | Privados (Familia, Amigos…), filtros en la lista |
-| Widget | Muestra un grupo con botón de llamada por persona y aviso de cumpleaños próximos |
-| Ajustes | Claro/oscuro/sistema, Material You, 6 paletas de color, tamaño de texto |
+| `shared/` | Domain (profiles, circles, privacy resolver), Firebase repositories (GitLive) and the whole UI in `commonMain`. |
+| `androidApp/` | Android entry point and the Android Auto service (`car/`). |
+| `iosApp/` | Xcode project that embeds the `Shared` framework. |
+| `legacy-app/` | First Android-only prototype, kept as reference while it is migrated. Not part of the build. |
 
-## Arquitectura
+## Requirements
 
-```
-data/      Models · Repository (Firestore) · SettingsStore (DataStore) · ServiceLocator
-ui/        AppRoot (navegación) · AppViewModel · pantallas por feature · theme
-notify/    Notifier · Scheduler · UpdatesWorker (cada 3 h) · WeeklyReminderWorker
-widget/    GroupWidget (Glance) · GroupWidgetConfigActivity
-util/      Intents (llamar, Maps, calendario), fechas, imágenes
-```
+- JDK 21+, Android Studio (latest stable) with the Kotlin Multiplatform plugin.
+- For iOS: macOS with Xcode 16+.
+- A Firebase project (free Spark plan) with Email/Password auth and Firestore.
 
-**Firestore**
-```
-users/{uid}                      perfil (foto en base64, ~20 KB → no hace falta Storage ni plan Blaze)
-users/{uid}/contacts/{otherUid}  relación aceptada, bidireccional
-users/{uid}/groups/{id}          grupos privados
-users/{uid}/events/{id}          novedades generadas al guardar el perfil
-codes/{code}                     código → uid
-requests/{from_to}               solicitudes pendientes
-```
+## Run it
 
-**Notificaciones sin servidor:** al guardar el perfil se escriben `events`; cada teléfono los consulta con WorkManager y crea notificaciones locales. Funciona en el plan gratuito. Retardo máximo ≈3 h (configurable en `Scheduler`).
+### Android
+1. Firebase console → add an Android app with package `com.circulo.app` → copy `google-services.json` into `androidApp/`.
+2. `./gradlew :androidApp:installDebug` or run `androidApp` from Android Studio.
 
-## Siguientes pasos sugeridos
+### iOS
+1. Firebase console → add an iOS app with bundle id `com.circulo.app` → copy `GoogleService-Info.plist` into `iosApp/iosApp/`.
+2. Open `iosApp/iosApp.xcodeproj` in Xcode, set your team in `Configuration/Config.xcconfig` and run. Xcode builds the shared framework with Gradle automatically.
 
-- Push instantáneo con Cloud Functions + FCM (requiere plan Blaze).
-- Visibilidad por campo/grupo (p. ej. dirección solo para Familia).
-- Agregar por QR o enlace de invitación (Dynamic Links está descontinuado → App Links propios).
-- Importar contactos del teléfono y detectar quién ya usa Círculo.
-- Búsqueda de títulos con API (TMDB / IGDB / OpenLibrary) para portadas.
-- Limpieza periódica de `events` antiguos.
+### Android Auto
+1. Install the app on the phone (see Android).
+2. On the computer, install the **Desktop Head Unit** from the Android SDK Manager (SDK Tools → Android Auto Desktop Head Unit Emulator).
+3. On the phone, open Android Auto settings, tap the version 10 times to enable developer mode, then choose **Start head unit server** and enable **Unknown sources**.
+4. `adb forward tcp:5277 tcp:5277` and start `desktop-head-unit` from `$ANDROID_SDK/extras/google/auto/`.
+5. Open **Círculo** in the head unit: circles → person → call.
+
+### Firestore rules
+`firebase deploy --only firestore:rules,firestore:indexes`
+
+## Tests
+
+`./gradlew :shared:allTests` runs the shared tests (privacy resolver, shared circles, "My day").
+
+## License
+
+[MIT](LICENSE)

@@ -6,3 +6,8 @@ local.properties
 .kotlin/
 app/google-services.json
 .vscode/
+legacy-app/google-services.json
+androidApp/google-services.json
+iosApp/iosApp/GoogleService-Info.plist
+iosApp/*.xcodeproj/xcuserdata/
+iosApp/*.xcodeproj/project.xcworkspace/xcuserdata/
