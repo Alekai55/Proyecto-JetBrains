@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -64,7 +65,8 @@ fun ScreenHeader(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Altura fija de la fila aunque no haya botones: el rótulo queda igual en todas las pantallas.
+        Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
                 InkIconButton(InkIcon.BACK, "Volver", onClick = onBack)
                 Spacer(Modifier.width(4.dp))
@@ -117,7 +119,13 @@ fun InkButton(
     color: Color = MaterialTheme.colorScheme.onBackground,
 ) {
     val shape = MaterialTheme.shapes.small
-    val background = if (style == InkButtonStyle.FILLED) color else Color.Transparent
+    // Sin relleno en OUTLINED y TEXT: `Color.Transparent.copy(alpha = …)` sería negro translúcido.
+    val background = when {
+        style != InkButtonStyle.FILLED -> Color.Transparent
+        enabled -> color
+        else -> color.copy(alpha = 0.3f)
+    }
+    val border = if (enabled) color else color.copy(alpha = 0.3f)
     val content = when (style) {
         InkButtonStyle.FILLED -> MaterialTheme.colorScheme.background
         else -> color
@@ -126,8 +134,8 @@ fun InkButton(
         modifier
             .defaultMinSize(minHeight = 48.dp)
             .clip(shape)
-            .background(if (enabled) background else background.copy(alpha = 0.3f), shape)
-            .then(if (style == InkButtonStyle.OUTLINED) Modifier.border(1.dp, color, shape) else Modifier)
+            .background(background, shape)
+            .then(if (style == InkButtonStyle.OUTLINED) Modifier.border(1.dp, border, shape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,

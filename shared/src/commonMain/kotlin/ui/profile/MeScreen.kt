@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,8 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.circulo.domain.Category
 import com.circulo.domain.PrivacyResolver
 import com.circulo.ui.AppViewModel
@@ -172,11 +174,13 @@ private fun FactBox(label: String, value: String, modifier: Modifier = Modifier)
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Eyebrow(label)
-        Text(
+        // Una sola línea que encoge la letra si no cabe: un correo no debe partirse a mitad.
+        val style = MaterialTheme.typography.bodyMedium
+        BasicText(
             value.ifBlank { "—" },
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            style = style.copy(color = MaterialTheme.colorScheme.onBackground),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
         )
     }
 }

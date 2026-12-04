@@ -147,10 +147,16 @@ private fun TheirCard(contact: UserProfile) {
     ProfileDetails(contact)
     val hidden = Category.entries - shared.toSet()
     if (hidden.isNotEmpty()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            InkGlyph(InkIcon.LOCK, null, size = 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            InkGlyph(
+                InkIcon.LOCK,
+                null,
+                modifier = Modifier.padding(top = 2.dp),
+                size = 16.dp,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(
-                "  No comparte contigo: " + hidden.joinToString(", ") { it.label.lowercase() },
+                "No comparte contigo: " + hidden.joinToString(", ") { it.label.lowercase() },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
