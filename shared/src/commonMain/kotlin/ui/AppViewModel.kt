@@ -23,6 +23,7 @@ import com.circulo.domain.SharedCircle
 import com.circulo.domain.UserProfile
 import com.circulo.domain.privacyCircles
 import com.circulo.ui.util.Dates
+import com.circulo.ui.util.friendlyError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -179,7 +180,7 @@ class AppViewModel(private val repository: CirculoRepository, private val settin
             _busy.value = true
             runCatching { block() }
                 .onSuccess { success?.let(_messages::trySend) }
-                .onFailure { _messages.trySend(it.message?.takeIf(String::isNotBlank) ?: "Algo ha fallado") }
+                .onFailure { error -> friendlyError(error)?.let(_messages::trySend) }
             _busy.value = false
         }
     }
@@ -234,7 +235,7 @@ class AppViewModel(private val repository: CirculoRepository, private val settin
     fun sendRequest(code: String) = viewModelScope.launch {
         runCatching { repository.sendContactRequest(code) }
             .onSuccess { _messages.trySend(it) }
-            .onFailure { _messages.trySend(it.message ?: "No se ha podido enviar") }
+            .onFailure { error -> friendlyError(error)?.let(_messages::trySend) }
     }
 
     fun accept(request: ContactRequest) = launchAction("Contacto añadido") { repository.acceptRequest(request) }
