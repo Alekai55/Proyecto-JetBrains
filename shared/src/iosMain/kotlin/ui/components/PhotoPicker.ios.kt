@@ -14,11 +14,9 @@ import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
-import platform.UIKit.UIApplication
 import platform.UIKit.UIGraphicsImageRenderer
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageJPEGRepresentation
-import platform.UIKit.UIViewController
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
@@ -80,10 +78,4 @@ private fun encodePhoto(data: NSData): String? {
     }
     val jpeg = UIImageJPEGRepresentation(resized, PHOTO_JPEG_QUALITY / 100.0) ?: return null
     return jpeg.base64EncodedStringWithOptions(0u)
-}
-
-private fun topViewController(): UIViewController? {
-    var controller = UIApplication.sharedApplication.keyWindow?.rootViewController
-    while (controller?.presentedViewController != null) controller = controller.presentedViewController
-    return controller
 }
