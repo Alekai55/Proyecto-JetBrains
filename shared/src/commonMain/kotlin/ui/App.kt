@@ -37,6 +37,8 @@ import com.circulo.ui.components.TabBar
 import com.circulo.ui.contacts.AddContactScreen
 import com.circulo.ui.contacts.ContactDetailScreen
 import com.circulo.ui.contacts.ContactsScreen
+import com.circulo.ui.feed.FeedScreen
+import com.circulo.ui.feed.MyDayScreen
 import com.circulo.ui.profile.EditProfileScreen
 import com.circulo.ui.profile.MeScreen
 import com.circulo.ui.profile.PreviewAsScreen
@@ -106,6 +108,7 @@ private fun MainNavigation(viewModel: AppViewModel) {
         composable<Routes.PreviewAs> { entry ->
             PreviewAsScreen(viewModel, entry.toRoute<Routes.PreviewAs>().uid, onBack = { navController.popBackStack() })
         }
+        composable<Routes.MyDay> { MyDayScreen(viewModel, onBack = { navController.popBackStack() }) }
         composable<Routes.SharedCircle> { entry ->
             SharedCircleScreen(
                 viewModel = viewModel,
@@ -144,6 +147,11 @@ private fun HomeTabs(viewModel: AppViewModel, navController: NavHostController) 
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
+                Tab.NEWS -> FeedScreen(
+                    viewModel = viewModel,
+                    onOpenContact = { navController.navigate(Routes.Contact(it)) },
+                    onShareMyDay = { navController.navigate(Routes.MyDay) },
+                )
                 Tab.CONTACTS -> ContactsScreen(
                     viewModel = viewModel,
                     onOpen = { navController.navigate(Routes.Contact(it)) },
@@ -159,7 +167,7 @@ private fun HomeTabs(viewModel: AppViewModel, navController: NavHostController) 
                     viewModel = viewModel,
                     onEdit = { navController.navigate(Routes.EditProfile) },
                     onPreviewAs = { navController.navigate(Routes.PreviewAs(it)) },
-                    onMyDay = { viewModel.toast("Mi día llega en la siguiente versión") },
+                    onMyDay = { navController.navigate(Routes.MyDay) },
                 )
                 else -> PendingTab(tab)
             }
