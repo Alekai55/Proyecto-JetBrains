@@ -20,8 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.circulo.ui.AppViewModel
@@ -32,16 +30,16 @@ import com.circulo.ui.components.InkIcon
 import com.circulo.ui.components.InkSection
 import com.circulo.ui.components.InkTextField
 import com.circulo.ui.components.ScreenHeader
+import com.circulo.ui.components.rememberCopyText
 
 private const val SHARE_CODE_LENGTH = 6
 
 /** Agregar a alguien con su código, enseñar el mío y responder a las solicitudes. */
-@Suppress("DEPRECATION")
 @Composable
 fun AddContactScreen(viewModel: AppViewModel, onBack: () -> Unit) {
     val me by viewModel.myProfile.collectAsState()
     val requests by viewModel.requests.collectAsState()
-    val clipboard = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     var code by rememberSaveable { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize()) {
@@ -79,7 +77,7 @@ fun AddContactScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                     text = "Copiar mi código",
                     style = InkButtonStyle.OUTLINED,
                     onClick = {
-                        clipboard.setText(AnnotatedString(me?.shareCode.orEmpty()))
+                        copyText(me?.shareCode.orEmpty())
                         viewModel.toast("Código copiado")
                     },
                     modifier = Modifier.fillMaxWidth(),

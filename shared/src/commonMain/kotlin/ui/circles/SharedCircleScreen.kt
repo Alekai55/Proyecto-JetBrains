@@ -25,9 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.circulo.domain.Category
@@ -49,6 +47,7 @@ import com.circulo.ui.components.InkSheet
 import com.circulo.ui.components.InkTextField
 import com.circulo.ui.components.Rule
 import com.circulo.ui.components.ScreenHeader
+import com.circulo.ui.components.rememberCopyText
 import com.circulo.ui.components.rememberPhotoPicker
 import com.circulo.ui.privacy.CategoryPicker
 
@@ -270,10 +269,9 @@ private fun MembersSheet(
     }
 }
 
-@Suppress("DEPRECATION")
 @Composable
 private fun InviteSheet(viewModel: AppViewModel, circle: SharedCircle, contacts: List<UserProfile>, onDismiss: () -> Unit) {
-    val clipboard = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     var selected by remember { mutableStateOf(setOf<String>()) }
     val candidates = contacts.filter { it.uid !in circle.memberIds }
     InkSheet("Invitar", onDismiss = onDismiss) {
@@ -288,7 +286,7 @@ private fun InviteSheet(viewModel: AppViewModel, circle: SharedCircle, contacts:
             text = "Copiar código",
             style = InkButtonStyle.OUTLINED,
             onClick = {
-                clipboard.setText(AnnotatedString(circle.code))
+                copyText(circle.code)
                 viewModel.toast("Código copiado")
             },
             modifier = Modifier.fillMaxWidth(),

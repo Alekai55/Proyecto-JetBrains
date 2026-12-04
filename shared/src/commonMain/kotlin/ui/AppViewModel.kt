@@ -22,6 +22,7 @@ import com.circulo.domain.UserProfile
 import com.circulo.domain.privacyCircles
 import com.circulo.ui.util.Dates
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -129,7 +130,18 @@ class AppViewModel(
             authState.first { it == AuthState.Ready }
             combine(contacts, privateCircles, privacy, sharedCircles, circleSettings) { values -> values.toList() }
                 .debounce(SYNC_DEBOUNCE_MS)
-                .collectLatest { runCatching { repository.syncSharing() } }
+                .collectLatest { syncQuietly() }
+        }
+    }
+
+    /** La sincronización es de fondo: si falla, se reintenta en el siguiente cambio. */
+    private suspend fun syncQuietly() {
+        try {
+            repository.syncSharing()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Sin conexión o sin permisos: no se molesta al usuario por una tarea de fondo.
         }
     }
 

@@ -26,10 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.circulo.domain.Category
@@ -46,6 +44,7 @@ import com.circulo.ui.components.InkIconButton
 import com.circulo.ui.components.InkSection
 import com.circulo.ui.components.Rule
 import com.circulo.ui.components.ScreenHeader
+import com.circulo.ui.components.rememberCopyText
 import com.circulo.ui.privacy.WhatTheySee
 import com.circulo.ui.profile.ProfileDetails
 import com.circulo.ui.profile.ProfileHeader
@@ -201,10 +200,9 @@ private fun QuickAction(icon: InkIcon, label: String, enabled: Boolean = true, o
  * Enviar mi ubicación. El aviso dentro de Círculo llegará con las notificaciones push; mientras
  * tanto se puede copiar el enlace de mapas de mi casa o mi trabajo para mandarlo por otra app.
  */
-@Suppress("DEPRECATION")
 @Composable
 fun ShareLocationDialog(target: String, me: UserProfile?, onDismiss: () -> Unit) {
-    val clipboard = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     val uriHandler = LocalUriHandler.current
     ComingSoonDialog(
         title = "Compartir ubicación con $target",
@@ -226,7 +224,7 @@ fun ShareLocationDialog(target: String, me: UserProfile?, onDismiss: () -> Unit)
                     text = "Copiar enlace de ${label.lowercase()}",
                     style = InkButtonStyle.OUTLINED,
                     icon = InkIcon.PIN,
-                    onClick = { clipboard.setText(AnnotatedString("$label: ${mapsUri(address)}")) },
+                    onClick = { copyText("$label: ${mapsUri(address)}") },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

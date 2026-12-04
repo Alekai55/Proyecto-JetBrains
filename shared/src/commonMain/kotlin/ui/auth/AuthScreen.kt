@@ -31,6 +31,7 @@ import com.circulo.ui.components.InkButton
 import com.circulo.ui.components.InkButtonStyle
 import com.circulo.ui.components.InkChoice
 import com.circulo.ui.components.InkIcon
+import com.circulo.ui.components.InkPasswordField
 import com.circulo.ui.components.InkTextField
 import com.circulo.ui.components.Orbit
 import com.circulo.ui.components.OrbitRing
@@ -79,7 +80,7 @@ fun AuthScreen(viewModel: AppViewModel) {
             onSelect = { register = it },
         )
         InkTextField(email, { email = it.trim() }, "Correo", keyboardType = KeyboardType.Email, leading = InkIcon.MAIL)
-        InkTextField(password, { password = it }, "Contraseña", keyboardType = KeyboardType.Password, isPassword = true, leading = InkIcon.LOCK)
+        InkPasswordField(onValueChange = { password = it }, label = "Contraseña")
         if (register) {
             Text(
                 "Al menos $MIN_PASSWORD_LENGTH caracteres.",

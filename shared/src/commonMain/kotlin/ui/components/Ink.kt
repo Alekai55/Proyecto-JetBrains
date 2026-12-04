@@ -19,13 +19,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,8 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -296,28 +298,45 @@ fun InkTextField(
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
     keyboardType: KeyboardType = KeyboardType.Text,
-    isPassword: Boolean = false,
     leading: InkIcon? = null,
 ) {
-    val ink = MaterialTheme.colorScheme.onBackground
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
         singleLine = singleLine,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
         leadingIcon = leading?.let { icon -> { InkGlyph(icon, null, size = 20.dp) } },
         shape = MaterialTheme.shapes.small,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = ink,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            focusedLabelColor = ink,
-            cursorColor = MaterialTheme.colorScheme.primary,
-        ),
+        colors = inkFieldColors(),
         modifier = modifier.fillMaxWidth(),
     )
 }
+
+/** Campo de contraseña con la API segura de texto: oculta los caracteres y no se puede copiar. */
+@Composable
+fun InkPasswordField(onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier) {
+    val state = rememberTextFieldState()
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect(onValueChange)
+    }
+    OutlinedSecureTextField(
+        state = state,
+        label = { Text(label) },
+        leadingIcon = { InkGlyph(InkIcon.LOCK, null, size = 20.dp) },
+        shape = MaterialTheme.shapes.small,
+        colors = inkFieldColors(),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun inkFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = MaterialTheme.colorScheme.onBackground,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    focusedLabelColor = MaterialTheme.colorScheme.onBackground,
+    cursorColor = MaterialTheme.colorScheme.primary,
+)
 
 /** Mensaje para listas vacías, con una órbita sin puntos en lugar de un emoji. */
 @Composable

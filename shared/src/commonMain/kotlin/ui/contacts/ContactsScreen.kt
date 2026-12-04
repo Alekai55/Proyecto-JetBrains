@@ -303,20 +303,20 @@ private fun SwipeableContactRow(
     onDelete: () -> Unit,
 ) {
     val canCall = contact.phone.isNotBlank()
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            when (value) {
-                SwipeToDismissBoxValue.StartToEnd -> if (canCall) onCall()
-                SwipeToDismissBoxValue.EndToStart -> onDelete()
-                SwipeToDismissBoxValue.Settled -> Unit
-            }
-            false
-        },
-        positionalThreshold = { it * 0.35f },
-    )
+    val state = rememberSwipeToDismissBoxState(positionalThreshold = { it * 0.35f })
+    val scope = rememberCoroutineScope()
     SwipeToDismissBox(
         state = state,
         enableDismissFromStartToEnd = canCall,
+        onDismiss = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> onCall()
+                SwipeToDismissBoxValue.EndToStart -> onDelete()
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+            // La fila nunca se queda descartada: vuelve a su sitio tras la acción.
+            scope.launch { state.reset() }
+        },
         // El hueco del índice queda fuera de la zona deslizable para que el color no asome debajo.
         modifier = Modifier.padding(end = IndexGap),
         backgroundContent = {
