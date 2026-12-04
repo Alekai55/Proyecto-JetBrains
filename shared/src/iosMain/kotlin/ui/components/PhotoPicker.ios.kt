@@ -55,16 +55,15 @@ private class PickerDelegate(private val onPicked: (String) -> Unit) :
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
         picker.dismissViewControllerAnimated(true, completion = null)
         val result = didFinishPicking.firstOrNull() as? PHPickerResult ?: return
-        result.itemProvider.loadDataRepresentationForTypeIdentifier(IMAGE_TYPE) { data, _ ->
+        result.itemProvider.loadDataRepresentationForTypeIdentifier(IMAGE_TYPE_IDENTIFIER) { data, _ ->
             val encoded = data?.let(::encodePhoto) ?: return@loadDataRepresentationForTypeIdentifier
             dispatch_async(dispatch_get_main_queue()) { onPicked(encoded) }
         }
     }
-
-    private companion object {
-        const val IMAGE_TYPE = "public.image"
-    }
 }
+
+/** Identificador de tipo uniforme de cualquier imagen. */
+private const val IMAGE_TYPE_IDENTIFIER = "public.image"
 
 /** Ajusta la imagen a [PHOTO_MAX_SIDE] px y la devuelve como JPEG en Base64. */
 @OptIn(ExperimentalForeignApi::class)
