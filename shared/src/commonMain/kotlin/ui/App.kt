@@ -27,6 +27,10 @@ import androidx.navigation.toRoute
 import com.circulo.data.CirculoRepository
 import com.circulo.data.DemoRepository
 import com.circulo.ui.auth.AuthScreen
+import com.circulo.ui.circles.CirclesScreen
+import com.circulo.ui.circles.CreateCircleScreen
+import com.circulo.ui.circles.PrivateCircleScreen
+import com.circulo.ui.circles.SharedCircleScreen
 import com.circulo.ui.components.MessageBanner
 import com.circulo.ui.components.ScreenHeader
 import com.circulo.ui.components.TabBar
@@ -86,6 +90,33 @@ private fun MainNavigation(viewModel: AppViewModel) {
         composable<Routes.AddContact> {
             AddContactScreen(viewModel, onBack = { navController.popBackStack() })
         }
+        composable<Routes.SharedCircle> { entry ->
+            SharedCircleScreen(
+                viewModel = viewModel,
+                circleId = entry.toRoute<Routes.SharedCircle>().id,
+                onBack = { navController.popBackStack() },
+                onOpenContact = { navController.navigate(Routes.Contact(it)) },
+            )
+        }
+        composable<Routes.PrivateCircle> { entry ->
+            PrivateCircleScreen(
+                viewModel = viewModel,
+                circleId = entry.toRoute<Routes.PrivateCircle>().id,
+                onBack = { navController.popBackStack() },
+                onOpenContact = { navController.navigate(Routes.Contact(it)) },
+            )
+        }
+        composable<Routes.CreateCircle> { entry ->
+            CreateCircleScreen(
+                viewModel = viewModel,
+                shared = entry.toRoute<Routes.CreateCircle>().shared,
+                onBack = { navController.popBackStack() },
+                onCreated = { id, _ ->
+                    navController.popBackStack()
+                    navController.navigate(Routes.SharedCircle(id))
+                },
+            )
+        }
     }
 }
 
@@ -101,6 +132,12 @@ private fun HomeTabs(viewModel: AppViewModel, navController: NavHostController) 
                     viewModel = viewModel,
                     onOpen = { navController.navigate(Routes.Contact(it)) },
                     onAdd = { navController.navigate(Routes.AddContact) },
+                )
+                Tab.CIRCLES -> CirclesScreen(
+                    viewModel = viewModel,
+                    onOpenShared = { navController.navigate(Routes.SharedCircle(it)) },
+                    onOpenPrivate = { navController.navigate(Routes.PrivateCircle(it)) },
+                    onCreate = { navController.navigate(Routes.CreateCircle(it)) },
                 )
                 else -> PendingTab(tab)
             }
