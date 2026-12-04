@@ -29,6 +29,29 @@
             </intent-filter>
         </activity>
 
+        <!-- Widget de un círculo: se elige al añadirlo. -->
+        <activity
+            android:name=".widget.CircleWidgetConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".widget.CircleWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/circle_widget_info" />
+        </receiver>
+
         <!-- Android Auto: Círculos → persona → llamar. -->
         <service
             android:name=".car.CirculoCarAppService"

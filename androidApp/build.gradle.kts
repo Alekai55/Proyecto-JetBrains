@@ -47,6 +47,9 @@ dependencies {
     implementation(projects.shared)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.car.app)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
 
     testImplementation(libs.androidx.car.app.testing)
     testImplementation(libs.androidx.test.core)

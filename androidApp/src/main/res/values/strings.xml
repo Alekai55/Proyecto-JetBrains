@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Círculo</string>
+    <string name="widget_name">Un círculo</string>
+    <string name="widget_description">La gente de uno de tus círculos, a un toque de llamarla.</string>
 </resources>
