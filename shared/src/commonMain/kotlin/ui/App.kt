@@ -32,16 +32,17 @@ import com.circulo.ui.circles.CreateCircleScreen
 import com.circulo.ui.circles.PrivateCircleScreen
 import com.circulo.ui.circles.SharedCircleScreen
 import com.circulo.ui.components.MessageBanner
-import com.circulo.ui.components.ScreenHeader
 import com.circulo.ui.components.TabBar
 import com.circulo.ui.contacts.AddContactScreen
 import com.circulo.ui.contacts.ContactDetailScreen
 import com.circulo.ui.contacts.ContactsScreen
 import com.circulo.ui.feed.FeedScreen
 import com.circulo.ui.feed.MyDayScreen
+import com.circulo.ui.onboarding.OnboardingScreen
 import com.circulo.ui.profile.EditProfileScreen
 import com.circulo.ui.profile.MeScreen
 import com.circulo.ui.profile.PreviewAsScreen
+import com.circulo.ui.settings.SettingsScreen
 import com.circulo.ui.theme.CirculoTheme
 
 /**
@@ -67,7 +68,9 @@ fun App(repository: CirculoRepository? = null) {
                 .safeDrawingPadding(),
         ) {
             val auth by viewModel.authState.collectAsState()
-            when (auth) {
+            if (!settings.onboardingDone) {
+                OnboardingScreen(onFinish = { viewModel.updateSettings { it.copy(onboardingDone = true) } })
+            } else when (auth) {
                 AuthState.Loading -> CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.align(Alignment.Center),
@@ -108,6 +111,7 @@ private fun MainNavigation(viewModel: AppViewModel) {
         composable<Routes.PreviewAs> { entry ->
             PreviewAsScreen(viewModel, entry.toRoute<Routes.PreviewAs>().uid, onBack = { navController.popBackStack() })
         }
+        composable<Routes.Onboarding> { OnboardingScreen(onFinish = { navController.popBackStack() }) }
         composable<Routes.MyDay> { MyDayScreen(viewModel, onBack = { navController.popBackStack() }) }
         composable<Routes.SharedCircle> { entry ->
             SharedCircleScreen(
@@ -169,7 +173,7 @@ private fun HomeTabs(viewModel: AppViewModel, navController: NavHostController) 
                     onPreviewAs = { navController.navigate(Routes.PreviewAs(it)) },
                     onMyDay = { navController.navigate(Routes.MyDay) },
                 )
-                else -> PendingTab(tab)
+                Tab.SETTINGS -> SettingsScreen(viewModel, onShowGuide = { navController.navigate(Routes.Onboarding) })
             }
         }
         TabBar(
@@ -179,10 +183,4 @@ private fun HomeTabs(viewModel: AppViewModel, navController: NavHostController) 
             badges = mapOf(Tab.CONTACTS to requests.size),
         )
     }
-}
-
-/** Pestaña aún sin portar desde la app anterior. */
-@Composable
-private fun PendingTab(tab: Tab) {
-    ScreenHeader(eyebrow = tab.label, title = "En construcción")
 }
