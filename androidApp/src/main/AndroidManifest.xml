@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Solo lectura: Círculo muestra la agenda del móvil junto a sus contactos. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Recordatorio de cumpleaños. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
         <intent>
