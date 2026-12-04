@@ -1,15 +1,15 @@
 name: iOS
 
-# Los minutos de macOS cuentan x10 en repos privados: solo en main, en la rama de trabajo y a mano.
+# Los minutos de macOS cuentan x10 en repos privados: solo en main y a mano.
 on:
   workflow_dispatch:
   push:
-    branches: [main, claude/project-thread-jokz56]
+    branches: [main]
     paths: ["core/**", "shared/**", "iosApp/**", "gradle/**", "*.gradle.kts", ".github/workflows/ios.yml"]
 
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
