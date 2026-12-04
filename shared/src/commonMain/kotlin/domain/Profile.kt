@@ -3,11 +3,13 @@ package com.circulo.domain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** Perfil que cada persona mantiene al día y comparte con sus contactos. */
 @Serializable
 data class UserProfile(
-    val uid: String = "",
+    /** Id del documento; no se guarda como campo. */
+    @Transient val uid: String = "",
     val firstName: String = "",
     val lastName: String = "",
     val alias: String = "",

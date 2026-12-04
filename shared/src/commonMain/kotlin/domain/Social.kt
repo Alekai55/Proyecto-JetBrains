@@ -1,11 +1,12 @@
 package com.circulo.domain
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** Novedad publicada por un usuario para que la lean sus contactos. */
 @Serializable
 data class FeedEvent(
-    val id: String = "",
+    @Transient val id: String = "",
     val ownerUid: String = "",
     val ownerName: String = "",
     val kind: Kind = Kind.CHANGE,
@@ -23,7 +24,7 @@ data class FeedEvent(
 
 @Serializable
 data class ContactRequest(
-    val id: String = "",
+    @Transient val id: String = "",
     val fromUid: String = "",
     val toUid: String = "",
     val fromName: String = "",

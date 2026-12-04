@@ -74,7 +74,7 @@ service cloud.firestore {
     function circlePath(cid) { return /databases/$(database)/documents/circles/$(cid); }
     function inCircle(cid) { return signedIn() && request.auth.uid in get(circlePath(cid)).data.memberIds; }
     function inCircleAfter(cid) { return signedIn() && request.auth.uid in getAfter(circlePath(cid)).data.memberIds; }
-    function validCircleName(d) { return d.name is string && d.name.size() > 0 && d.name.size() <= 40 && d.emoji is string && d.emoji.size() <= 16; }
+    function validCircleName(d) { return d.name is string && d.name.size() > 0 && d.name.size() <= 40; }
 
     match /circles/{cid} {
       function member() { return signedIn() && request.auth.uid in resource.data.memberIds; }
@@ -92,7 +92,7 @@ service cloud.firestore {
 
       allow update: if
         // Renombrar y cambiar la foto (cualquier miembro)
-        (member() && changed().hasOnly(['name', 'emoji', 'photo']) && validCircleName(request.resource.data)
+        (member() && changed().hasOnly(['name', 'photo']) && validCircleName(request.resource.data)
           && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() < 150000)))
         // Guardar el código recién reservado (una sola vez)
         || (member() && changed().hasOnly(['code']) && resource.data.code == '')
@@ -126,7 +126,7 @@ service cloud.firestore {
     match /circleCodes/{code} {
       allow get: if signedIn();
       allow create: if code.matches('^[A-Z2-9]{6}$') && inCircle(request.resource.data.circleId)
-        && request.resource.data.keys().hasOnly(['circleId', 'name', 'emoji'])
+        && request.resource.data.keys().hasOnly(['circleId', 'name'])
         && validCircleName(request.resource.data);
       allow update: if inCircle(resource.data.circleId)
         && request.resource.data.circleId == resource.data.circleId

@@ -1,11 +1,12 @@
 package com.circulo.domain
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** Círculo privado: solo lo ve su dueño (`users/{uid}/groups/{id}`). */
 @Serializable
 data class PrivateCircle(
-    val id: String = "",
+    @Transient val id: String = "",
     val name: String = "",
     /** Foto del círculo en JPEG Base64. Vacía: se dibuja el monograma. */
     val photo: String = "",
@@ -23,7 +24,7 @@ data class PrivateCircle(
  */
 @Serializable
 data class SharedCircle(
-    val id: String = "",
+    @Transient val id: String = "",
     val name: String = "",
     val photo: String = "",
     val memberIds: List<String> = emptyList(),
@@ -47,11 +48,11 @@ data class SharedCircle(
 
 /** Lo que cualquier miembro ve de otro: solo nombre y foto. */
 @Serializable
-data class CircleMember(val uid: String = "", val firstName: String = "", val photo: String = "")
+data class CircleMember(@Transient val uid: String = "", val firstName: String = "", val photo: String = "")
 
 @Serializable
 data class CircleInvite(
-    val id: String = "",
+    @Transient val id: String = "",
     val circleId: String = "",
     val circleName: String = "",
     val fromUid: String = "",
@@ -63,7 +64,7 @@ data class CircleInvite(
 /** Ajustes personales de un miembro para un círculo compartido (privados). */
 @Serializable
 data class CircleSettings(
-    val circleId: String = "",
+    @Transient val circleId: String = "",
     /** Nombre del círculo que solo veo yo. Vacío: el oficial. */
     val alias: String = "",
     /** Categorías que muestro a los miembros que son mis contactos. */

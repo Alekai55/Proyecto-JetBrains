@@ -58,6 +58,12 @@ interface CirculoRepository {
     suspend fun saveCircleSettings(settings: CircleSettings)
     suspend fun leaveCircle(circleId: String)
 
+    /**
+     * Vuelve a publicar cada categoría con sus lectores según los círculos y excepciones actuales.
+     * Solo escribe lo que cambia, así que se puede llamar a menudo.
+     */
+    suspend fun syncSharing() = Unit
+
     /** Novedades que puedo leer, de la más reciente a la más antigua. */
     fun feed(): Flow<List<FeedEvent>>
 }
