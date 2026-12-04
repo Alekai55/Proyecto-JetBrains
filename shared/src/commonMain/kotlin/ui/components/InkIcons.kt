@@ -44,6 +44,8 @@ enum class InkIcon(private val path: String) {
     BELL("M6 16.5 V11 A6 6 0 0 1 18 11 V16.5 L19.5 18 H4.5 Z M10 20.5 H14"),
     FILE("M6.5 3.5 H14 L18.5 8 V20.5 H6.5 Z M14 3.5 V8 H18.5"),
     WAVE("M3.5 12 H6 L8 7 L11 17 L14 5 L16.5 14 L18 12 H20.5"),
+    MESSAGE("M4.5 5.5 H19.5 V15.5 H10.5 L6.5 19 V15.5 H4.5 Z M8 9.5 H16 M8 12.5 H13"),
+    BOOK("M5.5 4.5 H17.5 V19.5 H5.5 Z M8.5 4.5 V19.5 M11 9 H15 M11 12 H15"),
     ;
 
     val vector: ImageVector by lazy {

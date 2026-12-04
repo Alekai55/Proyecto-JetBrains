@@ -188,7 +188,7 @@ private fun QuickActions(contact: UserProfile, me: UserProfile?) {
 }
 
 @Composable
-private fun QuickAction(icon: InkIcon, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun QuickAction(icon: InkIcon, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     val color = if (enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.3f)
     Column(
         Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(8.dp),

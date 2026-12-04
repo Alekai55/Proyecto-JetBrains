@@ -43,10 +43,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.circulo.data.DeviceContact
 import com.circulo.domain.UserProfile
 import com.circulo.ui.AppViewModel
 import com.circulo.ui.components.Avatar
 import com.circulo.ui.components.ConfirmDialog
+import com.circulo.ui.components.DeviceContactsState
 import com.circulo.ui.components.EmptyState
 import com.circulo.ui.components.InkButton
 import com.circulo.ui.components.InkButtonStyle
@@ -75,8 +77,16 @@ private const val UPCOMING_BIRTHDAY_DAYS = 14
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ContactsScreen(viewModel: AppViewModel, onOpen: (String) -> Unit, onAdd: () -> Unit) {
+fun ContactsScreen(
+    viewModel: AppViewModel,
+    deviceAgenda: DeviceContactsState,
+    onOpen: (String) -> Unit,
+    onOpenAgenda: (String) -> Unit,
+    onConnectAgenda: () -> Unit,
+    onAdd: () -> Unit,
+) {
     val contacts by viewModel.contacts.collectAsState()
+    val agenda by viewModel.agenda.collectAsState()
     val requests by viewModel.requests.collectAsState()
     val settings by viewModel.settings.collectAsState()
     val uriHandler = LocalUriHandler.current
@@ -96,13 +106,23 @@ fun ContactsScreen(viewModel: AppViewModel, onOpen: (String) -> Unit, onAdd: () 
         selected = emptySet()
     }
 
-    val filtered = contacts.filter { contact ->
-        query.isBlank() || listOf(contact.fullName, contact.alias, contact.job, contact.phone)
-            .any { it.contains(query, ignoreCase = true) }
+    val members = contacts
+        .filter { contact ->
+            query.isBlank() || listOf(contact.fullName, contact.alias, contact.job, contact.phone)
+                .any { it.contains(query, ignoreCase = true) }
+        }
+        .map { ListEntry.Member(it, nameOf(it)) }
+    // La agenda del móvil va en la misma lista A-Z; durante el borrado múltiple se oculta.
+    val fromAgenda = if (selecting) {
+        emptyList()
+    } else {
+        agenda
+            .filter { contact -> query.isBlank() || (listOf(contact.name) + contact.phones).any { it.contains(query, ignoreCase = true) } }
+            .map { ListEntry.Agenda(it) }
     }
-    val sections = filtered
-        .sortedBy { sortKeyOf(nameOf(it)) }
-        .groupBy { indexLetterOf(nameOf(it)) }
+    val sections = (members + fromAgenda)
+        .sortedBy { sortKeyOf(it.name) }
+        .groupBy { indexLetterOf(it.name) }
         .toList()
         .sortedBy { (letter, _) -> IndexLetters.indexOf(letter) }
     val today = Dates.today()
@@ -115,9 +135,10 @@ fun ContactsScreen(viewModel: AppViewModel, onOpen: (String) -> Unit, onAdd: () 
         }
         .sortedBy { it.second }
     val showBirthdays = upcoming.isNotEmpty() && query.isBlank()
+    val showAgendaPrompt = deviceAgenda.isAvailable && !deviceAgenda.hasAccess && settings.showDeviceContacts && query.isBlank()
 
     // Posición de la cabecera de cada letra dentro de la lista (antes van el buscador y los avisos).
-    val itemsBefore = 1 + (if (showBirthdays) 1 else 0) + (if (contacts.isEmpty()) 1 else 0)
+    val itemsBefore = 1 + listOf(showAgendaPrompt, showBirthdays, contacts.isEmpty()).count { it }
     val headerIndex = buildMap {
         var index = itemsBefore
         sections.forEach { (letter, list) ->
@@ -174,6 +195,16 @@ fun ContactsScreen(viewModel: AppViewModel, onOpen: (String) -> Unit, onAdd: () 
                         )
                     }
                 }
+                if (showAgendaPrompt) {
+                    item(key = "agenda") {
+                        AgendaPrompt(
+                            showingSamples = agenda.isNotEmpty(),
+                            onConnect = onConnectAgenda,
+                            onHide = { viewModel.updateSettings { it.copy(showDeviceContacts = false) } },
+                            modifier = Modifier.padding(start = 20.dp, end = IndexGap + 4.dp, bottom = 8.dp),
+                        )
+                    }
+                }
                 if (showBirthdays) {
                     item(key = "birthdays") {
                         InkSection("Próximos cumpleaños", Modifier.padding(start = 20.dp, end = IndexGap + 4.dp, bottom = 8.dp)) {
@@ -212,7 +243,12 @@ fun ContactsScreen(viewModel: AppViewModel, onOpen: (String) -> Unit, onAdd: () 
                                 .padding(start = 20.dp, top = 6.dp, bottom = 2.dp),
                         )
                     }
-                    items(list, key = { it.uid }) { contact ->
+                    items(list, key = { it.key }) { entry ->
+                        if (entry is ListEntry.Agenda) {
+                            AgendaRow(entry.contact, onOpen = { onOpenAgenda(entry.contact.id) }, modifier = Modifier.padding(end = IndexGap))
+                            return@items
+                        }
+                        val contact = (entry as ListEntry.Member).profile
                         val isSelected = contact.uid in selected
                         val toggle = { selected = if (isSelected) selected - contact.uid else selected + contact.uid }
                         if (selecting) {
@@ -277,6 +313,21 @@ fun ContactsScreen(viewModel: AppViewModel, onOpen: (String) -> Unit, onAdd: () 
             },
             onDismiss = { confirmDelete = null },
         )
+    }
+}
+
+/** Una fila de la lista A-Z: un contacto de Círculo o alguien de la agenda del móvil. */
+private sealed interface ListEntry {
+    val key: String
+    val name: String
+
+    data class Member(val profile: UserProfile, override val name: String) : ListEntry {
+        override val key get() = "c" + profile.uid
+    }
+
+    data class Agenda(val contact: DeviceContact) : ListEntry {
+        override val key get() = "a" + contact.id
+        override val name get() = contact.name
     }
 }
 
@@ -369,7 +420,7 @@ private fun ContactRow(
             .padding(start = 20.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(contact.photo, contact.fullName.ifBlank { name }, 44.dp)
+        Avatar(contact, 44.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

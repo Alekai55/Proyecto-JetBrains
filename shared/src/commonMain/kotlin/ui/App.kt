@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,11 +33,15 @@ import com.circulo.ui.circles.CirclesScreen
 import com.circulo.ui.circles.CreateCircleScreen
 import com.circulo.ui.circles.PrivateCircleScreen
 import com.circulo.ui.circles.SharedCircleScreen
+import com.circulo.ui.components.DeviceContactsState
 import com.circulo.ui.components.MessageBanner
 import com.circulo.ui.components.TabBar
+import com.circulo.ui.components.rememberDeviceContacts
 import com.circulo.ui.contacts.AddContactScreen
+import com.circulo.ui.contacts.AgendaContactScreen
 import com.circulo.ui.contacts.ContactDetailScreen
 import com.circulo.ui.contacts.ContactsScreen
+import com.circulo.ui.contacts.DeviceAccessScreen
 import com.circulo.ui.feed.FeedScreen
 import com.circulo.ui.feed.MyDayScreen
 import com.circulo.ui.onboarding.OnboardingScreen
@@ -88,8 +93,18 @@ fun App(repository: CirculoRepository? = null) {
 @Composable
 private fun MainNavigation(viewModel: AppViewModel) {
     val navController = rememberNavController()
+    val deviceAgenda = rememberDeviceContacts()
+    LaunchedEffect(deviceAgenda.hasAccess, deviceAgenda.contacts) {
+        viewModel.onDeviceAgenda(deviceAgenda.hasAccess, deviceAgenda.contacts)
+    }
     NavHost(navController, startDestination = Routes.Home) {
-        composable<Routes.Home> { HomeTabs(viewModel, navController) }
+        composable<Routes.Home> { HomeTabs(viewModel, deviceAgenda, navController) }
+        composable<Routes.AgendaContact> { entry ->
+            AgendaContactScreen(viewModel, entry.toRoute<Routes.AgendaContact>().id, onBack = { navController.popBackStack() })
+        }
+        composable<Routes.AgendaAccess> {
+            DeviceAccessScreen(deviceAgenda, onBack = { navController.popBackStack() })
+        }
         composable<Routes.Contact> { entry ->
             ContactDetailScreen(
                 viewModel = viewModel,
@@ -145,7 +160,7 @@ private fun MainNavigation(viewModel: AppViewModel) {
 }
 
 @Composable
-private fun HomeTabs(viewModel: AppViewModel, navController: NavHostController) {
+private fun HomeTabs(viewModel: AppViewModel, deviceAgenda: DeviceContactsState, navController: NavHostController) {
     var tab by rememberSaveable { mutableStateOf(Tab.CIRCLES) }
     val requests by viewModel.requests.collectAsState()
     val settings by viewModel.settings.collectAsState()
@@ -159,7 +174,10 @@ private fun HomeTabs(viewModel: AppViewModel, navController: NavHostController) 
                 )
                 Tab.CONTACTS -> ContactsScreen(
                     viewModel = viewModel,
+                    deviceAgenda = deviceAgenda,
                     onOpen = { navController.navigate(Routes.Contact(it)) },
+                    onOpenAgenda = { navController.navigate(Routes.AgendaContact(it)) },
+                    onConnectAgenda = { navController.navigate(Routes.AgendaAccess) },
                     onAdd = { navController.navigate(Routes.AddContact) },
                 )
                 Tab.CIRCLES -> CirclesScreen(
@@ -174,7 +192,12 @@ private fun HomeTabs(viewModel: AppViewModel, navController: NavHostController) 
                     onPreviewAs = { navController.navigate(Routes.PreviewAs(it)) },
                     onMyDay = { navController.navigate(Routes.MyDay) },
                 )
-                Tab.SETTINGS -> SettingsScreen(viewModel, onShowGuide = { navController.navigate(Routes.Onboarding) })
+                Tab.SETTINGS -> SettingsScreen(
+                    viewModel = viewModel,
+                    deviceAgenda = deviceAgenda,
+                    onShowGuide = { navController.navigate(Routes.Onboarding) },
+                    onOpenAgendaAccess = { navController.navigate(Routes.AgendaAccess) },
+                )
             }
         }
         TabBar(

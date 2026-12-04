@@ -13,6 +13,14 @@ object Routes {
     @Serializable
     data object AddContact
 
+    /** Ficha de alguien de la agenda del móvil que aún no está en Círculo. */
+    @Serializable
+    data class AgendaContact(val id: String)
+
+    /** Explicación y permiso para leer la agenda del móvil. */
+    @Serializable
+    data object AgendaAccess
+
     @Serializable
     data class SharedCircle(val id: String)
 

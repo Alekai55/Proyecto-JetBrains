@@ -29,6 +29,7 @@ import com.circulo.ui.components.CheckRow
 import com.circulo.ui.components.ComingSoonBadge
 import com.circulo.ui.components.ComingSoonDialog
 import com.circulo.ui.components.ConfirmDialog
+import com.circulo.ui.components.DeviceContactsState
 import com.circulo.ui.components.Eyebrow
 import com.circulo.ui.components.InkButton
 import com.circulo.ui.components.InkButtonStyle
@@ -39,11 +40,17 @@ import com.circulo.ui.components.InkListRow
 import com.circulo.ui.components.InkSheet
 import com.circulo.ui.components.Rule
 import com.circulo.ui.components.ScreenHeader
+import com.circulo.ui.contacts.contactCount
 import com.circulo.ui.privacy.CategoryPicker
 
 /** Ajustes: apariencia, privacidad, avisos, ayuda y cuenta. */
 @Composable
-fun SettingsScreen(viewModel: AppViewModel, onShowGuide: () -> Unit) {
+fun SettingsScreen(
+    viewModel: AppViewModel,
+    deviceAgenda: DeviceContactsState,
+    onShowGuide: () -> Unit,
+    onOpenAgendaAccess: () -> Unit,
+) {
     val settings by viewModel.settings.collectAsState()
     val privacy by viewModel.privacy.collectAsState()
     var editingDefault by remember { mutableStateOf(false) }
@@ -81,6 +88,27 @@ fun SettingsScreen(viewModel: AppViewModel, onShowGuide: () -> Unit) {
                     settings.contactsByAlias,
                     subtitle = "Si no, por su nombre real",
                     onToggle = { viewModel.updateSettings { it.copy(contactsByAlias = !it.contactsByAlias) } },
+                )
+            }
+
+            Rule()
+            Eyebrow("Agenda del móvil")
+            Column {
+                CheckRow(
+                    "Mostrar la agenda en Contactos",
+                    settings.showDeviceContacts,
+                    subtitle = "Junto a tu gente de Círculo, sin repetir a nadie",
+                    onToggle = { viewModel.updateSettings { it.copy(showDeviceContacts = !it.showDeviceContacts) } },
+                )
+                InkListRow(
+                    title = "Permiso para leer la agenda",
+                    subtitle = when {
+                        !deviceAgenda.isAvailable -> "Próximamente en este dispositivo"
+                        deviceAgenda.hasAccess -> "Concedido · " + contactCount(deviceAgenda.contacts.size)
+                        else -> "Sin conceder"
+                    },
+                    trailing = { InkGlyph(InkIcon.CHEVRON, null, size = 18.dp) },
+                    onClick = onOpenAgendaAccess,
                 )
             }
 

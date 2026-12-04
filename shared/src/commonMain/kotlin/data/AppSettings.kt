@@ -29,5 +29,7 @@ data class AppSettings(
     val notifyMedia: Boolean = true,
     val notifyBirthdays: Boolean = true,
     val dailyReminder: Boolean = true,
+    /** Contactos: mezcla la agenda del móvil con los contactos de Círculo. */
+    val showDeviceContacts: Boolean = true,
     val onboardingDone: Boolean = false,
 )

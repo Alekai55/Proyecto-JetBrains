@@ -178,6 +178,8 @@ class DemoRepository : CirculoRepository {
 
     override fun feed(): Flow<List<FeedEvent>> = events.map { list -> list.sortedByDescending { it.at } }
 
+    override val sampleDeviceContacts: List<DeviceContact> = DemoData.deviceContacts
+
     private fun now(): Long = Clock.System.now().toEpochMilliseconds()
 
     private companion object {
@@ -217,8 +219,26 @@ internal object DemoData {
             uid = "pablo", firstName = "Pablo", lastName = "Sanz", alias = "Pablete", phone = "600 000 005",
             relationship = Relationship.PARTNERED, partnerName = "Irene",
         ),
-        UserProfile(uid = "mama", firstName = "Carmen", lastName = "Martín", alias = "Mamá", phone = "600 000 001"),
-        UserProfile(uid = "lucia", firstName = "Lucía", lastName = "Navarro", phone = "600 000 006", status = "Exámenes"),
+        UserProfile(
+            uid = "mama", firstName = "Carmen", lastName = "Martín", alias = "Mamá", phone = "600 000 001",
+            email = "carmen.martin@example.com", birthday = "1972-05-21", homeAddress = "Calle Mayor 12, Oviedo",
+            job = "Enfermera", workSchedule = "Turno de mañana", pets = listOf(Pet("Toby", "Perro")),
+            hobbies = listOf("Jardinería", "Novela negra"), foodNotes = "Sin gluten",
+        ),
+        UserProfile(
+            uid = "lucia", firstName = "Lucía", lastName = "Navarro", phone = "600 000 006", status = "Exámenes",
+            email = "lucia.navarro@example.com", birthday = "2004-12-19", job = "Estudiante de DAM",
+            hobbies = listOf("Fotografía", "Pádel"), giftIdeas = "Libros de diseño", pets = listOf(Pet("Nube", "Conejo")),
+        ),
+    )
+
+    /** Agenda del móvil de ejemplo: Ana ya está en Círculo y no se repite. */
+    val deviceContacts = listOf(
+        DeviceContact("d1", "Ana Ruiz", phones = listOf("+34 600 000 003")),
+        DeviceContact("d2", "Dentista Clínica Sur", phones = listOf("985 123 456")),
+        DeviceContact("d3", "Elena Prieto", phones = listOf("+34 622 333 444"), emails = listOf("elena@example.com")),
+        DeviceContact("d4", "Jorge Fontanero", phones = listOf("611 555 777")),
+        DeviceContact("d5", "Tía Rosa", phones = listOf("+34 655 101 202")),
     )
 
     val privateCircles = listOf(

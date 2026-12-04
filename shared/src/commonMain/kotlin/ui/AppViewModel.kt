@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.circulo.data.AppSettings
 import com.circulo.data.CirclePreview
 import com.circulo.data.CirculoRepository
+import com.circulo.data.DeviceContact
 import com.circulo.data.SettingsStore
+import com.circulo.data.agendaNotInCirculo
 import com.circulo.domain.Category
 import com.circulo.domain.CircleInvite
 import com.circulo.domain.CircleMember
@@ -21,8 +23,8 @@ import com.circulo.domain.SharedCircle
 import com.circulo.domain.UserProfile
 import com.circulo.domain.privacyCircles
 import com.circulo.ui.util.Dates
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -91,6 +93,27 @@ class AppViewModel(
     val circleSettings: StateFlow<Map<String, CircleSettings>> = repository.circleSettings().state(emptyMap())
     val circleInvites: StateFlow<List<CircleInvite>> = repository.circleInvites().state(emptyList())
     val feed: StateFlow<List<FeedEvent>> = repository.feed().state(emptyList())
+
+    private val deviceAgenda = MutableStateFlow<DeviceAgendaSnapshot?>(null)
+
+    /**
+     * Contactos de la agenda del móvil que aún no están en Círculo. Sin permiso, el modo demo
+     * enseña una agenda de ejemplo.
+     */
+    val agenda: StateFlow<List<DeviceContact>> =
+        combine(deviceAgenda, contacts, settings) { snapshot, contacts, settings ->
+            val source = when {
+                !settings.showDeviceContacts || snapshot == null -> emptyList()
+                snapshot.hasAccess -> snapshot.contacts
+                else -> repository.sampleDeviceContacts
+            }
+            agendaNotInCirculo(source, contacts)
+        }.state(emptyList())
+
+    /** La interfaz entrega aquí lo que lee de la agenda del móvil. */
+    fun onDeviceAgenda(hasAccess: Boolean, contacts: List<DeviceContact>) {
+        deviceAgenda.value = DeviceAgendaSnapshot(hasAccess, contacts)
+    }
 
     /** Círculos privados y compartidos activos (con lo que muestro en cada uno) para calcular permisos. */
     val privacyCircles: StateFlow<List<PrivateCircle>> =
@@ -285,3 +308,5 @@ class AppViewModel(
         const val SYNC_DEBOUNCE_MS = 1_500L
     }
 }
+
+private data class DeviceAgendaSnapshot(val hasAccess: Boolean, val contacts: List<DeviceContact>)

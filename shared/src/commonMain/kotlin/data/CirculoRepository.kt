@@ -69,6 +69,12 @@ interface CirculoRepository {
 
     /** Novedades que puedo leer, de la más reciente a la más antigua. */
     fun feed(): Flow<List<FeedEvent>>
+
+    /**
+     * Agenda de ejemplo para cuando no hay permiso para leer la del móvil. Solo la usa el modo
+     * demo, para que se vea cómo convive la agenda con Círculo.
+     */
+    val sampleDeviceContacts: List<DeviceContact> get() = emptyList()
 }
 
 data class CirclePreview(val circleId: String, val name: String, val code: String)
