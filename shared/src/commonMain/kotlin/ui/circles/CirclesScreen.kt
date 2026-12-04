@@ -153,6 +153,7 @@ private fun NewCircleOption(title: String, text: String, onClick: () -> Unit) {
         title = title,
         subtitle = text,
         trailing = { InkGlyph(InkIcon.CHEVRON, null, size = 18.dp) },
+        horizontalPadding = 16.dp,
         onClick = onClick,
         modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
     )

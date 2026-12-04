@@ -37,6 +37,9 @@ import com.circulo.ui.components.TabBar
 import com.circulo.ui.contacts.AddContactScreen
 import com.circulo.ui.contacts.ContactDetailScreen
 import com.circulo.ui.contacts.ContactsScreen
+import com.circulo.ui.profile.EditProfileScreen
+import com.circulo.ui.profile.MeScreen
+import com.circulo.ui.profile.PreviewAsScreen
 import com.circulo.ui.theme.CirculoTheme
 
 /**
@@ -68,7 +71,8 @@ fun App(repository: CirculoRepository? = null) {
                     modifier = Modifier.align(Alignment.Center),
                 )
                 AuthState.SignedOut -> AuthScreen(viewModel)
-                AuthState.NeedsProfile, AuthState.Ready -> MainNavigation(viewModel)
+                AuthState.NeedsProfile -> EditProfileScreen(viewModel, isOnboarding = true, onDone = {}, onBack = null)
+                AuthState.Ready -> MainNavigation(viewModel)
             }
             MessageBanner(viewModel.messages, Modifier.align(Alignment.TopCenter))
         }
@@ -85,10 +89,22 @@ private fun MainNavigation(viewModel: AppViewModel) {
                 viewModel = viewModel,
                 uid = entry.toRoute<Routes.Contact>().uid,
                 onBack = { navController.popBackStack() },
+                onPreviewAs = { navController.navigate(Routes.PreviewAs(it)) },
             )
         }
         composable<Routes.AddContact> {
             AddContactScreen(viewModel, onBack = { navController.popBackStack() })
+        }
+        composable<Routes.EditProfile> {
+            EditProfileScreen(
+                viewModel = viewModel,
+                isOnboarding = false,
+                onDone = { navController.popBackStack() },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<Routes.PreviewAs> { entry ->
+            PreviewAsScreen(viewModel, entry.toRoute<Routes.PreviewAs>().uid, onBack = { navController.popBackStack() })
         }
         composable<Routes.SharedCircle> { entry ->
             SharedCircleScreen(
@@ -138,6 +154,12 @@ private fun HomeTabs(viewModel: AppViewModel, navController: NavHostController) 
                     onOpenShared = { navController.navigate(Routes.SharedCircle(it)) },
                     onOpenPrivate = { navController.navigate(Routes.PrivateCircle(it)) },
                     onCreate = { navController.navigate(Routes.CreateCircle(it)) },
+                )
+                Tab.ME -> MeScreen(
+                    viewModel = viewModel,
+                    onEdit = { navController.navigate(Routes.EditProfile) },
+                    onPreviewAs = { navController.navigate(Routes.PreviewAs(it)) },
+                    onMyDay = { viewModel.toast("Mi día llega en la siguiente versión") },
                 )
                 else -> PendingTab(tab)
             }
