@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, claude/project-thread-jokz56]
-    paths: ["shared/**", "iosApp/**", "gradle/**", "*.gradle.kts", ".github/workflows/ios.yml"]
+    paths: ["core/**", "shared/**", "iosApp/**", "gradle/**", "*.gradle.kts", ".github/workflows/ios.yml"]
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -22,8 +22,8 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
-      - name: Tests comunes en el simulador de iOS
-        run: ./gradlew :shared:iosSimulatorArm64Test --no-daemon
+      - name: Tests del dominio en el simulador de iOS y compilación de shared
+        run: ./gradlew :core:iosSimulatorArm64Test :shared:compileKotlinIosSimulatorArm64 --no-daemon
       - name: Compilar la app de iOS (sin firma)
         run: |
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \

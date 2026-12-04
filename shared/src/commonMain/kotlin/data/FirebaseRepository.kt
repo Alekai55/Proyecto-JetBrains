@@ -333,7 +333,7 @@ class FirebaseRepository(
             .set(circleSettingsOf(me).document(ref.id), CircleSettings(categories = categories))
             .commit()
         val code = reserveCode("circleCodes") { CircleCode(circleId = ref.id, name = trimmed) }
-        ref.update("code" to code)
+        ref.updateFields { "code" to code }
         inviteToCircle(ref.id, invite)
         return ref.id
     }
@@ -364,7 +364,7 @@ class FirebaseRepository(
         try {
             join(invite.circleId, joinCode = null, categories = categories)
         } finally {
-            runCatching { db.collection("circleInvites").document(invite.id).delete() }
+            db.collection("circleInvites").document(invite.id).runCatching { delete() }.getOrNull()
         }
     }
 
@@ -383,26 +383,27 @@ class FirebaseRepository(
     private suspend fun join(circleId: String, joinCode: String?, categories: List<String>) {
         val me = requireUid()
         val ref = circle(circleId)
-        val batch = db.batch()
-        if (joinCode == null) {
-            batch.update(ref, "memberIds" to FieldValue.arrayUnion(me))
-        } else {
-            batch.update(ref, "memberIds" to FieldValue.arrayUnion(me), "joinCode" to joinCode)
-        }
-        batch
+        db.batch()
+            .updateFields(ref) {
+                "memberIds" to FieldValue.arrayUnion(me)
+                if (joinCode != null) "joinCode" to joinCode
+            }
             .set(ref.collection("members").document(me), myCard(me))
             .set(circleSettingsOf(me).document(circleId), CircleSettings(categories = categories))
             .commit()
         val joined = ref.get().decodeOrNull<SharedCircle>() ?: return
-        if (!joined.activated && joined.memberIds.size >= SharedCircle.MIN_MEMBERS) ref.update("activated" to true)
+        if (!joined.activated && joined.memberIds.size >= SharedCircle.MIN_MEMBERS) ref.updateFields { "activated" to true }
         syncSharing()
     }
 
     override suspend fun renameCircle(circleId: String, name: String, photo: String) {
         val target = circle(circleId).get().decodeOrNull<SharedCircle>() ?: error("El círculo ya no existe")
-        val batch = db.batch().update(circle(circleId), "name" to name.trim(), "photo" to photo)
+        val batch = db.batch().updateFields(circle(circleId)) {
+            "name" to name.trim()
+            "photo" to photo
+        }
         if (target.code.isNotBlank()) {
-            batch.update(db.collection("circleCodes").document(target.code), "name" to name.trim())
+            batch.updateFields(db.collection("circleCodes").document(target.code)) { "name" to name.trim() }
         }
         batch.commit()
     }
@@ -426,7 +427,7 @@ class FirebaseRepository(
                 batch.delete(ref)
             }
             else -> {
-                batch.update(ref, "memberIds" to FieldValue.arrayRemove(me))
+                batch.updateFields(ref) { "memberIds" to FieldValue.arrayRemove(me) }
                 batch.delete(ref.collection("members").document(me))
             }
         }
