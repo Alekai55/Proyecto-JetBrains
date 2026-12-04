@@ -46,5 +46,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSContactsUsageDescription</key>
+	<string>Círculo muestra tu agenda junto a tu gente de Círculo para que tengas todos tus contactos en un solo sitio. No la sube a ningún servidor.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para elegir tu foto de perfil o la de un círculo.</string>
 </dict>
 </plist>
