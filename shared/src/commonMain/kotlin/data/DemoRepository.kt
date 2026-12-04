@@ -152,6 +152,12 @@ class DemoRepository : CirculoRepository {
         invites.update { it - invite }
     }
 
+    override suspend fun previewCircleCode(code: String): CirclePreview {
+        val normalized = code.trim().uppercase()
+        require(normalized.length == SHARE_CODE_LENGTH) { "El código tiene $SHARE_CODE_LENGTH caracteres" }
+        return CirclePreview(circleId = "demo-$normalized", name = "Círculo $normalized", code = normalized)
+    }
+
     override suspend fun joinCircleByCode(code: String, categories: List<String>) {
         require(code.isNotBlank()) { "Escribe el código del círculo" }
         createSharedCircle("Círculo $code", categories, emptyList())

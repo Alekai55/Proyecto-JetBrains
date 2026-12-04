@@ -16,10 +16,12 @@ import com.circulo.domain.privacyCircles
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.auth
+import dev.gitlive.firebase.firestore.DocumentReference
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.Direction
 import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.FirebaseFirestore
+import dev.gitlive.firebase.firestore.FirebaseFirestoreException
 import dev.gitlive.firebase.firestore.firestore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -364,7 +366,7 @@ class FirebaseRepository(
         try {
             join(invite.circleId, joinCode = null, categories = categories)
         } finally {
-            db.collection("circleInvites").document(invite.id).runCatching { delete() }.getOrNull()
+            deleteQuietly(db.collection("circleInvites").document(invite.id))
         }
     }
 
@@ -372,11 +374,16 @@ class FirebaseRepository(
         db.collection("circleInvites").document(invite.id).delete()
     }
 
-    override suspend fun joinCircleByCode(code: String, categories: List<String>) {
+    override suspend fun previewCircleCode(code: String): CirclePreview {
         val normalized = code.trim().uppercase()
         val target = db.collection("circleCodes").document(normalized).get().decodeOrNull<CircleCode>()
             ?: error("No existe ningún círculo con el código $normalized")
-        join(target.circleId, joinCode = normalized, categories = categories)
+        return CirclePreview(circleId = target.circleId, name = target.name, code = normalized)
+    }
+
+    override suspend fun joinCircleByCode(code: String, categories: List<String>) {
+        val preview = previewCircleCode(code)
+        join(preview.circleId, joinCode = preview.code, categories = categories)
     }
 
     /** Me añado a `memberIds` (las reglas exigen invitación o código). Con 3 miembros, se activa. */
@@ -470,6 +477,15 @@ class FirebaseRepository(
     }
 
     private fun now(): Long = Clock.System.now().toEpochMilliseconds()
+
+    /** Borra sin propagar errores: si el documento ya no existe, no hay nada que limpiar. */
+    private suspend fun deleteQuietly(ref: DocumentReference) {
+        try {
+            ref.delete()
+        } catch (e: FirebaseFirestoreException) {
+            println("No se pudo borrar ${ref.path}: ${e.message}")
+        }
+    }
 
     private companion object {
         const val CODE_ATTEMPTS = 10
