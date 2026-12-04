@@ -4,11 +4,14 @@ Contacts app that works as a small private social network. Everyone keeps their 
 
 Built with **Kotlin Multiplatform** and **Compose Multiplatform** for Android, iOS and Android Auto.
 
+![Contacts, circles dial, my card and news](docs/screenshots/resumen.png)
+
 ## Project structure
 
 | Module | Content |
 |---|---|
-| `shared/` | Domain (profiles, circles, privacy resolver), Firebase repositories (GitLive) and the whole UI in `commonMain`. |
+| `core/` | Pure domain logic (privacy resolver, shared circles, feed events), tested on Android and iOS. |
+| `shared/` | Firebase repository (GitLive), demo repository, settings and the whole UI in `commonMain`. |
 | `androidApp/` | Android entry point and the Android Auto service (`car/`). |
 | `iosApp/` | Xcode project that embeds the `Shared` framework. |
 | `legacy-app/` | First Android-only prototype, kept as reference while it is migrated. Not part of the build. |
@@ -41,7 +44,11 @@ Built with **Kotlin Multiplatform** and **Compose Multiplatform** for Android, i
 
 ## Tests
 
-`./gradlew :shared:allTests` runs the shared tests (privacy resolver, shared circles, "My day").
+`./gradlew :core:allTests :shared:testAndroidHostTest` runs the domain and UI tests. The iOS build and the domain tests on the iOS simulator run in GitHub Actions (`.github/workflows/ios.yml`).
+
+## Demo mode
+
+Without `google-services.json` / `GoogleService-Info.plist` the app starts in demo mode with sample people and circles, so every screen can be tried without a Firebase project.
 
 ## License
 
