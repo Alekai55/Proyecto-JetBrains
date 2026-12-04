@@ -29,7 +29,9 @@ jobs:
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO ENABLE_USER_SCRIPT_SANDBOXING=NO build > xcodebuild.log 2>&1 || {
-            grep -nE "error|e: |What went wrong|FAILURE|Exception" -A8 xcodebuild.log | head -n 200
+            grep -nE "(^|[ :])error: |^e: |What went wrong" -A12 xcodebuild.log | head -n 150
+            echo "----- Compile Kotlin -----"
+            awk '/PhaseScriptExecution Compile/{f=1} f' xcodebuild.log | grep -vE "^ +(export|cd|builtin)" | head -n 120
             exit 1
           }
           tail -n 5 xcodebuild.log
