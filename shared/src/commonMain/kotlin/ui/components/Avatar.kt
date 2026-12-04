@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.circulo.domain.UserProfile
 import com.circulo.ui.util.initialsOf
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlin.io.encoding.Base64
@@ -28,6 +29,15 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 fun decodePhoto(base64: String): ImageBitmap? {
     if (base64.isBlank()) return null
     return runCatching { Base64.decode(base64.trim()).decodeToImageBitmap() }.getOrNull()
+}
+
+/**
+ * Avatar de una persona. Las iniciales salen siempre de su nombre real (o del apodo si no lo
+ * hay), para que la misma persona tenga el mismo monograma en todas las pantallas.
+ */
+@Composable
+fun Avatar(profile: UserProfile, size: Dp, modifier: Modifier = Modifier) {
+    Avatar(profile.photo, profile.fullName.ifBlank { profile.displayName }, size, modifier)
 }
 
 /**

@@ -240,6 +240,7 @@ private fun MembersSheet(
 ) {
     val members by remember(circle.id) { viewModel.circleMembers(circle.id) }.collectAsState(emptyList())
     val contactIds = contacts.map { it.uid }.toSet()
+    val contactById = contacts.associateBy { it.uid }
     InkSheet("Participantes", onDismiss = onDismiss) {
         Text(
             "De quien no es tu contacto solo ves el nombre y la foto.",
@@ -255,7 +256,11 @@ private fun MembersSheet(
                     isContact -> "Contacto · ver su tarjeta"
                     else -> "No es tu contacto"
                 },
-                leading = { Avatar(member.photo, member.firstName, 40.dp) },
+                leading = {
+                    // Si es contacto, el mismo monograma que en Contactos; si no, solo se sabe su nombre.
+                    val profile = contactById[member.uid]
+                    if (profile != null) Avatar(profile, 40.dp) else Avatar(member.photo, member.firstName, 40.dp)
+                },
                 onClick = if (isContact) {
                     {
                         onDismiss()

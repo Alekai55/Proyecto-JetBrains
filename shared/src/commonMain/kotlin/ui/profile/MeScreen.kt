@@ -70,7 +70,7 @@ fun MeScreen(viewModel: AppViewModel, onEdit: () -> Unit, onPreviewAs: (String) 
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Avatar(profile.photo, profile.fullName.ifBlank { profile.displayName }, 148.dp)
+                Avatar(profile, 148.dp)
                 Spacer(Modifier.height(12.dp))
                 Text(profile.fullName.ifBlank { profile.displayName }, style = MaterialTheme.typography.headlineMedium)
                 if (profile.alias.isNotBlank()) {
@@ -131,7 +131,7 @@ fun MeScreen(viewModel: AppViewModel, onEdit: () -> Unit, onPreviewAs: (String) 
             contacts.forEach { contact ->
                 InkListRow(
                     title = contact.displayName,
-                    leading = { Avatar(contact.photo, contact.fullName, 36.dp) },
+                    leading = { Avatar(contact, 36.dp) },
                     onClick = {
                         choosingPreview = false
                         onPreviewAs(contact.uid)

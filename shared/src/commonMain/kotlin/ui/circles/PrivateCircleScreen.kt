@@ -132,7 +132,7 @@ fun PrivateCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () ->
                         append(if (seen.isEmpty()) "Solo lo básico" else "Ve ${seen.size} de ${Category.entries.size}")
                         if (extra.isNotEmpty()) append(" · también " + extra.joinToString(", ") { it.label.lowercase() } + " por otro círculo")
                     },
-                    leading = { Avatar(member.photo, member.fullName, 40.dp) },
+                    leading = { Avatar(member, 40.dp) },
                     trailing = { InkGlyph(InkIcon.CHEVRON, null, size = 18.dp) },
                     onClick = { onOpenContact(member.uid) },
                 )

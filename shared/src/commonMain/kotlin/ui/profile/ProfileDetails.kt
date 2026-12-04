@@ -32,7 +32,7 @@ import com.circulo.ui.util.phoneUri
 @Composable
 fun ProfileHeader(profile: UserProfile, modifier: Modifier = Modifier, photoSize: Dp = 112.dp) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Avatar(profile.photo, profile.fullName.ifBlank { profile.displayName }, photoSize)
+        Avatar(profile, photoSize)
         Spacer(Modifier.height(12.dp))
         Text(profile.displayName, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         if (profile.alias.isNotBlank() && profile.fullName.isNotBlank()) {

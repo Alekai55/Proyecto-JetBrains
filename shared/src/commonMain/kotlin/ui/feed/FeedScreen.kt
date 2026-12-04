@@ -117,7 +117,7 @@ private fun Changes(events: List<FeedEvent>, byUid: Map<String, UserProfile>, on
             InkListRow(
                 title = name,
                 subtitle = "$text · ${relativeTime(now - event.at)}",
-                leading = { Avatar(person?.photo.orEmpty(), name, 44.dp) },
+                leading = { if (person != null) Avatar(person, 44.dp) else Avatar("", name, 44.dp) },
                 onClick = if (person != null) {
                     { onOpenContact(event.ownerUid) }
                 } else {
@@ -146,7 +146,7 @@ private fun Daily(entries: List<DailyEntry>, onOpenContact: (String) -> Unit, on
                         entry.item.rating.takeIf { it > 0 }?.let { "★".repeat(it) },
                         entry.item.description.takeIf { it.isNotBlank() },
                     ).joinToString(" · "),
-                    leading = { Avatar(entry.person.photo, entry.person.fullName, 40.dp) },
+                    leading = { Avatar(entry.person, 40.dp) },
                     onClick = { onOpenContact(entry.person.uid) },
                 )
             }
