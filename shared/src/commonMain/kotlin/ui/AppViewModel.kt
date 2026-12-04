@@ -258,9 +258,11 @@ class AppViewModel(
 
     fun saveCircleSettings(settings: CircleSettings) = launchAction { repository.saveCircleSettings(settings) }
 
-    fun renameCircle(circleId: String, name: String, alias: String) = launchAction("Círculo actualizado") {
+    fun renameCircle(circleId: String, name: String, alias: String, photo: String) = launchAction("Círculo actualizado") {
         val circle = sharedCircles.value.firstOrNull { it.id == circleId } ?: return@launchAction
-        if (name.isNotBlank() && name != circle.name) repository.renameCircle(circleId, name.trim(), circle.photo)
+        if ((name.isNotBlank() && name != circle.name) || photo != circle.photo) {
+            repository.renameCircle(circleId, name.trim().ifBlank { circle.name }, photo)
+        }
         val own = circleSettings.value[circleId] ?: CircleSettings(circleId)
         repository.saveCircleSettings(own.copy(alias = alias.trim()))
     }

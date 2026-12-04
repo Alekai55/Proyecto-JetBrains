@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import com.circulo.domain.PrivateCircle
 import com.circulo.ui.AppViewModel
 import com.circulo.ui.components.Avatar
 import com.circulo.ui.components.CheckRow
+import com.circulo.ui.components.ComingSoonDialog
 import com.circulo.ui.components.ConfirmDialog
 import com.circulo.ui.components.Eyebrow
 import com.circulo.ui.components.InkButton
@@ -40,6 +42,7 @@ import com.circulo.ui.components.InkSheet
 import com.circulo.ui.components.InkTextField
 import com.circulo.ui.components.Rule
 import com.circulo.ui.components.ScreenHeader
+import com.circulo.ui.components.rememberPhotoPicker
 import com.circulo.ui.privacy.CategoryPicker
 
 /**
@@ -56,6 +59,11 @@ fun PrivateCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () ->
     var editingMembers by remember { mutableStateOf(false) }
     var editingCategories by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var photoSoon by remember { mutableStateOf(false) }
+    val currentCircle by rememberUpdatedState(circle)
+    val photoPicker = rememberPhotoPicker { photo ->
+        currentCircle?.let { viewModel.savePrivateCircle(it.copy(photo = photo)) }
+    }
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(eyebrow = "Círculo privado", title = circle?.name.orEmpty(), onBack = onBack) {
@@ -81,6 +89,20 @@ fun PrivateCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () ->
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircleSeal(
+                    CircleEntry(circle.id, circle.name, circle.photo, circle.memberIds.size, emptyList(), isShared = false),
+                    72.dp,
+                )
+                InkButton(
+                    "Cambiar foto",
+                    onClick = { if (photoPicker.isAvailable) photoPicker.launch() else photoSoon = true },
+                    style = InkButtonStyle.TEXT,
+                )
+                if (circle.photo.isNotBlank()) {
+                    InkButton("Quitar", onClick = { viewModel.savePrivateCircle(circle.copy(photo = "")) }, style = InkButtonStyle.TEXT)
+                }
             }
             var name by remember(circle.id) { mutableStateOf(circle.name) }
             InkTextField(value = name, onValueChange = { name = it.take(MAX_CIRCLE_NAME) }, label = "Nombre del círculo")
@@ -137,6 +159,13 @@ fun PrivateCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () ->
                 onChange = { selected -> viewModel.savePrivateCircle(circle.withCategories(selected)) },
             )
         }
+    }
+    if (photoSoon) {
+        ComingSoonDialog(
+            title = "Foto del círculo",
+            description = "Elige una foto de tu galería. Solo la verás tú.",
+            onDismiss = { photoSoon = false },
+        )
     }
     if (circle != null && confirmDelete) {
         ConfirmDialog(

@@ -39,6 +39,9 @@ kotlin {
             implementation(libs.gitlive.firestore)
             implementation(libs.multiplatform.settings)
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)

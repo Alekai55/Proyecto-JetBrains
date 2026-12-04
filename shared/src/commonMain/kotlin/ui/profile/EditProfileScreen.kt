@@ -39,6 +39,7 @@ import com.circulo.ui.components.InkIconButton
 import com.circulo.ui.components.InkTextField
 import com.circulo.ui.components.Rule
 import com.circulo.ui.components.ScreenHeader
+import com.circulo.ui.components.rememberPhotoPicker
 import com.circulo.ui.util.Dates
 
 /**
@@ -51,6 +52,7 @@ fun EditProfileScreen(viewModel: AppViewModel, isOnboarding: Boolean, onDone: ()
     val busy by viewModel.busy.collectAsState()
     var draft by remember(me?.uid) { mutableStateOf(me ?: UserProfile()) }
     var photoSoon by remember { mutableStateOf(false) }
+    val photoPicker = rememberPhotoPicker { photo -> draft = draft.copy(photo = photo) }
     val birthdayValid = draft.birthday.isBlank() || Dates.parse(draft.birthday) != null
 
     Column(Modifier.fillMaxSize()) {
@@ -66,7 +68,14 @@ fun EditProfileScreen(viewModel: AppViewModel, isOnboarding: Boolean, onDone: ()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(draft.photo, draft.fullName.ifBlank { "?" }, 72.dp)
                 Spacer(Modifier.width(16.dp))
-                InkButton("Cambiar foto", onClick = { photoSoon = true }, style = InkButtonStyle.OUTLINED)
+                InkButton(
+                    "Cambiar foto",
+                    onClick = { if (photoPicker.isAvailable) photoPicker.launch() else photoSoon = true },
+                    style = InkButtonStyle.OUTLINED,
+                )
+                if (draft.photo.isNotBlank()) {
+                    InkButton("Quitar", onClick = { draft = draft.copy(photo = "") }, style = InkButtonStyle.TEXT)
+                }
             }
             Eyebrow("Básico · lo ven todos tus contactos")
             InkTextField(draft.firstName, { draft = draft.copy(firstName = it) }, "Nombre")

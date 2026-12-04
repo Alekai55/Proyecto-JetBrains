@@ -49,6 +49,7 @@ import com.circulo.ui.components.InkSheet
 import com.circulo.ui.components.InkTextField
 import com.circulo.ui.components.Rule
 import com.circulo.ui.components.ScreenHeader
+import com.circulo.ui.components.rememberPhotoPicker
 import com.circulo.ui.privacy.CategoryPicker
 
 private enum class SharedSheet { MEMBERS, WHAT_I_SHOW, INVITE }
@@ -194,8 +195,8 @@ fun SharedCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () -> 
         ComingSoonDialog(title = it.label, description = it.description, steps = it.steps, onDismiss = { action = null })
     }
     if (editing && circle != null) {
-        EditNameDialog(circle, settings, onSave = { name, alias ->
-            viewModel.renameCircle(circleId, name, alias)
+        EditNameDialog(circle, settings, onSave = { name, alias, photo ->
+            viewModel.renameCircle(circleId, name, alias, photo)
             editing = false
         }, onDismiss = { editing = false })
     }
@@ -319,19 +320,29 @@ private fun InviteSheet(viewModel: AppViewModel, circle: SharedCircle, contacts:
 private fun EditNameDialog(
     circle: SharedCircle,
     settings: CircleSettings,
-    onSave: (name: String, alias: String) -> Unit,
+    onSave: (name: String, alias: String, photo: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf(circle.name) }
     var alias by remember { mutableStateOf(settings.alias) }
+    var photo by remember { mutableStateOf(circle.photo) }
     var photoSoon by remember { mutableStateOf(false) }
+    val photoPicker = rememberPhotoPicker { photo = it }
     InkDialog(
         title = "Foto y nombre",
         onDismiss = onDismiss,
-        confirm = { InkButton("Guardar", onClick = { onSave(name, alias) }, enabled = name.isNotBlank()) },
+        confirm = { InkButton("Guardar", onClick = { onSave(name, alias, photo) }, enabled = name.isNotBlank()) },
         dismiss = { InkButton("Cancelar", onClick = onDismiss, style = InkButtonStyle.TEXT) },
     ) {
-        InkButton("Cambiar foto", onClick = { photoSoon = true }, style = InkButtonStyle.OUTLINED, modifier = Modifier.fillMaxWidth())
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Avatar(photo, name, 56.dp)
+            InkButton(
+                "Cambiar foto",
+                onClick = { if (photoPicker.isAvailable) photoPicker.launch() else photoSoon = true },
+                style = InkButtonStyle.TEXT,
+            )
+            if (photo.isNotBlank()) InkButton("Quitar", onClick = { photo = "" }, style = InkButtonStyle.TEXT)
+        }
         InkTextField(name, { name = it.take(MAX_NAME) }, "Nombre oficial (lo ven todos)")
         InkTextField(alias, { alias = it.take(MAX_NAME) }, "Tu nombre para el círculo (solo tú)")
     }
