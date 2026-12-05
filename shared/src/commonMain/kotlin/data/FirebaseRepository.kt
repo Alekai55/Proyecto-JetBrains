@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -53,7 +54,10 @@ class FirebaseRepository(private val auth: FirebaseAuth = Firebase.auth, private
 
     private fun requireUid(): String = requireNotNull(uid) { "No hay sesión iniciada" }
 
-    override val currentUid: Flow<String?> = auth.authStateChanged.map { it?.uid }.distinctUntilChanged()
+    // La sesión guardada se conoce al instante; authStateChanged tarda en dar su primer valor.
+    override val currentUid: Flow<String?> = auth.authStateChanged.map { it?.uid }
+        .onStart { emit(auth.currentUser?.uid) }
+        .distinctUntilChanged()
 
     override suspend fun signIn(email: String, password: String) {
         auth.signInWithEmailAndPassword(email.trim(), password)

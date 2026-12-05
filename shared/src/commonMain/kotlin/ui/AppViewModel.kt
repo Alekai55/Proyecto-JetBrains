@@ -6,6 +6,7 @@ import com.circulo.data.AppSettings
 import com.circulo.data.CirclePreview
 import com.circulo.data.CirculoRepository
 import com.circulo.data.DeviceContact
+import com.circulo.data.ProfileCache
 import com.circulo.data.SettingsStore
 import com.circulo.data.agendaNotInCirculo
 import com.circulo.domain.Category
@@ -40,6 +41,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -62,15 +65,29 @@ data class DailyEntry(val day: String, val person: UserProfile, val item: MediaI
  * igual con los datos de demostración que con Firebase.
  */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-class AppViewModel(private val repository: CirculoRepository, private val settingsStore: SettingsStore = SettingsStore()) : ViewModel() {
+class AppViewModel(
+    private val repository: CirculoRepository,
+    private val settingsStore: SettingsStore = SettingsStore(),
+    private val profileCache: ProfileCache = ProfileCache(),
+) : ViewModel() {
     private fun <T> Flow<T>.state(initial: T): StateFlow<T> = stateIn(viewModelScope, SharingStarted.Eagerly, initial)
 
     val settings: StateFlow<AppSettings> = settingsStore.appSettings
 
     val currentUid: StateFlow<String?> = repository.currentUid.state(null)
 
-    val myProfile: StateFlow<UserProfile?> = currentUid
-        .flatMapLatest { uid -> if (uid == null) flowOf(null) else repository.myProfile() }
+    // El perfil guardado en el dispositivo sale primero: la app se enseña sin esperar a Firestore.
+    val myProfile: StateFlow<UserProfile?> = repository.currentUid
+        .flatMapLatest { uid ->
+            if (uid == null) {
+                profileCache.clear()
+                flowOf(null)
+            } else {
+                repository.myProfile()
+                    .onEach { profile -> if (profile != null) profileCache.write(profile) }
+                    .onStart { profileCache.read(uid)?.let { emit(it) } }
+            }
+        }
         .state(null)
 
     val authState: StateFlow<AuthState> = combine(repository.currentUid, myProfile) { uid, profile ->
