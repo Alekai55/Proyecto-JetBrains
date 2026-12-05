@@ -90,7 +90,8 @@ class FirebaseRepository(private val auth: FirebaseAuth = Firebase.auth, private
     // region Perfil
 
     override fun myProfile(): Flow<UserProfile?> = whenSignedIn(null) { id ->
-        privateDoc(id, "full").snapshots.map { it.toProfile() }
+        // Una cuenta recién creada aún no tiene perfil: perfil vacío, para que la app pida completarlo.
+        privateDoc(id, "full").snapshots.map { it.toProfile() ?: UserProfile(uid = id) }
     }
 
     override suspend fun saveProfile(profile: UserProfile) {
