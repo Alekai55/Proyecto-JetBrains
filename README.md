@@ -29,7 +29,16 @@ Círculo is meant to replace the contacts app, so the people you call most are a
 | `shared/` | Firebase repository (GitLive), demo repository, settings and the whole UI in `commonMain`. |
 | `androidApp/` | Android entry point, Android Auto (`car/`), home screen widget (`widget/`) and birthday reminder (`notify/`). |
 | `iosApp/` | Xcode project that embeds the `Shared` framework. |
-| `legacy-app/` | First Android-only prototype, kept as reference while it is migrated. Not part of the build. |
+
+## Shared code
+
+About **88 %** of the Kotlin code lives in common source sets (`core/commonMain` and `shared/commonMain`): the domain logic, the Firebase data layer, settings and the entire Compose Multiplatform UI. Platform code is limited to entry points, system pickers (photos, contacts, location, share sheet), Android Auto, the widget and notifications.
+
+| Source set | Non-blank Kotlin lines |
+|---|---|
+| `core/commonMain` + `shared/commonMain` | ~6,800 |
+| `shared/androidMain` + `shared/iosMain` | ~380 |
+| `androidApp` (entry point, Android Auto, widget, notifications) | ~570 |
 
 ## Requirements
 

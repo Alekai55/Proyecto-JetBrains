@@ -11,7 +11,7 @@ plugins {
     alias(libs.plugins.ktlint) apply false
 }
 
-// Estilo de Kotlin comprobado en core, shared y androidApp (legacy-app no está en el build).
+// Estilo de Kotlin comprobado en core, shared y androidApp.
 // Reglas en .editorconfig: `./gradlew ktlintCheck` para revisar y `ktlintFormat` para corregir.
 subprojects {
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
