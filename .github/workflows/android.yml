@@ -38,6 +38,3 @@ jobs:
           name: car-check-screenshots
           path: shared/build/screenshots/*.png
           if-no-files-found: ignore
-      - name: Print screenshots (temporary)
-        if: always()
-        run: for f in shared/build/screenshots/*.png; do echo "BEGINPNG $(basename $f)"; base64 -w0 "$f"; echo; done

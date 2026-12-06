@@ -9,7 +9,7 @@ Built by Alejandro (Patochos) for the [Kotlin Multiplatform Contest](https://kot
 <p>
   <img src="docs/screenshots/fuel_en.png" width="240" alt="Fuel tab: spending gauge, key figures and consumption chart">
   <img src="docs/screenshots/washes_en.png" width="240" alt="Washes tab">
-  <img src="docs/screenshots/car_en_dark.png" width="240" alt="Car tab in dark mode">
+  <img src="docs/screenshots/fuel_es_dark.png" width="240" alt="Fuel tab in Spanish and dark mode">
 </p>
 
 ## Features
