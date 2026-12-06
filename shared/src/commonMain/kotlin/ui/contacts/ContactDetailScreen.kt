@@ -1,5 +1,6 @@
 package com.circulo.ui.contacts
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,8 @@ import com.circulo.ui.privacy.WhatTheySee
 import com.circulo.ui.profile.ProfileDetails
 import com.circulo.ui.profile.ProfileHeader
 import com.circulo.ui.profile.sharedCategories
+import com.circulo.ui.theme.CirculoPalette
+import com.circulo.ui.theme.cardStock
 import com.circulo.ui.util.mapsUri
 import com.circulo.ui.util.phoneUri
 
@@ -93,8 +96,15 @@ fun ContactDetailScreen(viewModel: AppViewModel, uid: String, onBack: () -> Unit
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            ProfileHeader(contact)
-            QuickActions(contact, me)
+            // La cabecera es una tarjeta de contacto, como "Mi tarjeta".
+            Column(
+                Modifier.fillMaxWidth().padding(top = 4.dp).cardStock().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(Modifier.fillMaxWidth().height(2.dp).background(CirculoPalette.Coral))
+                ProfileHeader(contact)
+                QuickActions(contact, me)
+            }
             InkChoice(
                 options = listOf("Su tarjeta" to ContactPage.THEIR_CARD, "Lo que compartes" to ContactPage.WHAT_I_SHARE),
                 selected = page,
@@ -174,7 +184,7 @@ private fun QuickActions(contact: UserProfile, me: UserProfile?) {
     var sharingLocation by remember { mutableStateOf(false) }
     Column {
         Rule()
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             QuickAction(InkIcon.PHONE, "Llamar", enabled = contact.phone.isNotBlank()) {
                 uriHandler.openUri(phoneUri(contact.phone))
             }
@@ -183,7 +193,6 @@ private fun QuickActions(contact: UserProfile, me: UserProfile?) {
             }
             QuickAction(InkIcon.PIN, "Ubicación") { sharingLocation = true }
         }
-        Rule()
     }
     if (sharingLocation) {
         ShareLocationDialog(target = contact.displayName, me = me, onDismiss = { sharingLocation = false })
