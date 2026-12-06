@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -78,7 +79,7 @@ fun StatRow(content: @Composable (Modifier) -> Unit) {
 /** A list entry: date on top, the main figure, a side figure and a detail line. */
 @Composable
 fun RecordCard(date: String, main: String, side: String?, detail: String?, badge: String?, onClick: () -> Unit, onClickLabel: String) {
-    Panel(onClick = onClick, modifier = Modifier.semantics { this.contentDescription = onClickLabel }) {
+    Panel(onClick = onClick, modifier = Modifier.semantics { contentDescription = onClickLabel }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 date,

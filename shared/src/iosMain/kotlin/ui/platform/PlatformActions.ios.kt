@@ -14,6 +14,7 @@ import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIPasteboard
 import platform.UIKit.UIViewController
+import platform.UIKit.popoverPresentationController
 
 /**
  * iOS: the system share sheet with a real `.json` file ("Save to Files", AirDrop…) and the pasteboard.
