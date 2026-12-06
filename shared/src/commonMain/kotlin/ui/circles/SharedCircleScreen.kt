@@ -49,6 +49,7 @@ import com.circulo.ui.components.Rule
 import com.circulo.ui.components.ScreenHeader
 import com.circulo.ui.components.rememberCopyText
 import com.circulo.ui.components.rememberPhotoPicker
+import com.circulo.ui.contacts.ShareLocationDialog
 import com.circulo.ui.privacy.CategoryPicker
 
 private enum class SharedSheet { MEMBERS, WHAT_I_SHOW, INVITE }
@@ -60,8 +61,8 @@ private val GroupActions = listOf(
     GroupAction(
         InkIcon.PIN,
         "Ubicación",
-        "Comparte dónde estás con todo el círculo durante un rato.",
-        listOf("Elige cuánto tiempo.", "Cada miembro ve tu punto en el mapa.", "Se apaga sola al terminar."),
+        "Envía dónde estás al grupo del círculo.",
+        emptyList(),
     ),
     GroupAction(
         InkIcon.PHONE,
@@ -93,6 +94,7 @@ fun SharedCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () -> 
     val allSettings by viewModel.circleSettings.collectAsState()
     val contacts by viewModel.contacts.collectAsState()
     val me by viewModel.currentUid.collectAsState()
+    val myProfile by viewModel.myProfile.collectAsState()
     val circle = circles.firstOrNull { it.id == circleId }
     val settings = allSettings[circleId] ?: CircleSettings(circleId)
     var sheet by remember { mutableStateOf<SharedSheet?>(null) }
@@ -198,6 +200,10 @@ fun SharedCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () -> 
     }
 
     action?.let {
+        if (it.icon == InkIcon.PIN) {
+            ShareLocationDialog(target = circle?.displayName(settings) ?: "el círculo", me = myProfile, onDismiss = { action = null })
+            return@let
+        }
         ComingSoonDialog(title = it.label, description = it.description, steps = it.steps, onDismiss = { action = null })
     }
     if (editing && circle != null) {

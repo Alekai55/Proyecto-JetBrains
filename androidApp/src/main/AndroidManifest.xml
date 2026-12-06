@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Solo lectura: Círculo muestra la agenda del móvil junto a sus contactos. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Solo al tocar "Compartir mi ubicación": una lectura, sin seguimiento. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Recordatorio de cumpleaños. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
