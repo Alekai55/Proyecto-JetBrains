@@ -74,7 +74,7 @@ class CarScreensTest {
         ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
 
         val rows = rowsOf(screen.onGetTemplate())
-        assertEquals(listOf("Mamá"), rows.map { it.title.toString() })
+        assertEquals(listOf("Mamá", "Papá", "Hugo"), rows.map { it.title.toString() })
         rows.first().onClickDelegate!!.click()
 
         val intent = carContext.startCarAppIntents.single()

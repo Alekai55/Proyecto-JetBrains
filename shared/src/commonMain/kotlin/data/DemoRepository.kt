@@ -18,6 +18,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -193,7 +200,20 @@ class DemoRepository : CirculoRepository {
 internal object DemoData {
     const val ME = "me"
     private const val HOUR = 3_600_000L
-    private const val BASE_TIME = 1_796_400_000_000L
+
+    // Las fechas de ejemplo son relativas a hoy, para que la demo siempre parezca reciente.
+    private val now = Clock.System.now().toEpochMilliseconds()
+    private val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+
+    private fun daysAgo(days: Int): String = today.minus(days, DateTimeUnit.DAY).toString()
+
+    /** Cumpleaños que cae dentro de [days] días, para que siempre haya alguno cerca. */
+    private fun birthdayIn(days: Int, year: Int): String {
+        val date = today.plus(days, DateTimeUnit.DAY)
+        // El 29 de febrero no existe en todos los años: ese día se usa el 28.
+        val day = if (date.month == Month.FEBRUARY && date.day == 29) 28 else date.day
+        return LocalDate(year, date.month, day).toString()
+    }
 
     val me = UserProfile(
         uid = ME,
@@ -203,7 +223,9 @@ internal object DemoData {
         email = "alex@example.com",
         status = "Preparando el concurso",
         birthday = "2004-03-14",
+        homeAddress = "Calle Uría 20, Oviedo",
         job = "Estudiante de DAM",
+        workAddress = "Campus de Gijón",
         hobbies = listOf("Escalada", "Cine coreano"),
         shareCode = "ALX7QP",
     )
@@ -215,8 +237,9 @@ internal object DemoData {
             lastName = "Ruiz",
             phone = "600 000 003",
             status = "En Asturias",
-            birthday = "2003-12-09",
+            birthday = birthdayIn(3, 2003),
             pets = listOf(Pet("Kiwi", "Gato")),
+            dailyMedia = listOf(MediaItem("La sociedad de la nieve", MediaType.MOVIE, rating = 4, day = daysAgo(1))),
         ),
         UserProfile(
             uid = "luis",
@@ -225,6 +248,10 @@ internal object DemoData {
             phone = "600 000 004",
             job = "Diseñador",
             workSchedule = "L-V 9:00-17:00",
+            dailyMedia = listOf(
+                MediaItem("Severance", MediaType.SERIES, rating = 5, description = "¡Qué final!", day = daysAgo(0)),
+                MediaItem("Hollow Knight: Silksong", MediaType.GAME, rating = 4, day = daysAgo(3)),
+            ),
         ),
         UserProfile(
             uid = "pablo",
@@ -234,16 +261,34 @@ internal object DemoData {
             phone = "600 000 005",
             relationship = Relationship.PARTNERED,
             partnerName = "Irene",
+            job = "Desarrollador Android",
+            dailyMedia = listOf(MediaItem("Severance", MediaType.SERIES, rating = 4, day = daysAgo(2))),
         ),
         UserProfile(
             uid = "mama", firstName = "Carmen", lastName = "Martín", alias = "Mamá", phone = "600 000 001",
             email = "carmen.martin@example.com", birthday = "1972-05-21", homeAddress = "Calle Mayor 12, Oviedo",
             job = "Enfermera", workSchedule = "Turno de mañana", pets = listOf(Pet("Toby", "Perro")),
             hobbies = listOf("Jardinería", "Novela negra"), foodNotes = "Sin gluten",
+            dailyMedia = listOf(MediaItem("El infinito en un junco", MediaType.BOOK, rating = 5, day = daysAgo(1))),
+        ),
+        UserProfile(
+            uid = "papa", firstName = "Javier", lastName = "Martín", alias = "Papá", phone = "600 000 002",
+            birthday = "1970-09-02", homeAddress = "Calle Mayor 12, Oviedo", job = "Profesor de instituto",
+            status = "Corrigiendo exámenes", hobbies = listOf("Ciclismo", "Jazz"),
+        ),
+        UserProfile(
+            uid = "hugo", firstName = "Hugo", lastName = "Martín", alias = "Hugo", phone = "600 000 007",
+            birthday = birthdayIn(9, 2008), status = "Entrenando", hobbies = listOf("Fútbol", "Videojuegos"),
+            dailyMedia = listOf(MediaItem("Hollow Knight: Silksong", MediaType.GAME, rating = 5, day = daysAgo(0))),
+        ),
+        UserProfile(
+            uid = "marta", firstName = "Marta", lastName = "Iglesias", phone = "600 000 008",
+            email = "marta.iglesias@example.com", job = "Jefa de proyecto", workSchedule = "L-J 8:00-16:00",
+            workAddress = "Parque Tecnológico, Gijón", status = "Reunida",
         ),
         UserProfile(
             uid = "lucia", firstName = "Lucía", lastName = "Navarro", phone = "600 000 006", status = "Exámenes",
-            email = "lucia.navarro@example.com", birthday = "2004-12-19", job = "Estudiante de DAM",
+            email = "lucia.navarro@example.com", birthday = birthdayIn(13, 2004), job = "Estudiante de DAM",
             hobbies = listOf("Fotografía", "Pádel"), giftIdeas = "Libros de diseño", pets = listOf(Pet("Nube", "Conejo")),
         ),
     )
@@ -258,11 +303,16 @@ internal object DemoData {
     )
 
     val privateCircles = listOf(
-        PrivateCircle(id = "family", name = "Familia", memberIds = listOf("mama")),
+        PrivateCircle(
+            id = "family",
+            name = "Familia",
+            memberIds = listOf("mama", "papa", "hugo"),
+            categories = Category.allIds,
+        ),
         PrivateCircle(
             id = "work",
             name = "Trabajo",
-            memberIds = listOf("luis"),
+            memberIds = listOf("luis", "marta"),
             categories = listOf(Category.CONTACT.id, Category.WORK.id, Category.BIRTHDAY.id),
         ),
     )
@@ -291,15 +341,25 @@ internal object DemoData {
     )
 
     val feed = listOf(
-        FeedEvent(id = "e1", ownerUid = "ana", ownerName = "Ana", text = "ha cambiado su estado: En Asturias", at = BASE_TIME),
+        FeedEvent(id = "e1", ownerUid = "ana", ownerName = "Ana", text = "ha cambiado su estado: En Asturias", at = now - 2 * HOUR),
         FeedEvent(
             id = "e2",
             ownerUid = "luis",
             ownerName = "Luis",
             kind = FeedEvent.Kind.MEDIA,
-            media = MediaItem("Severance", MediaType.SERIES, rating = 5, day = "2026-12-03"),
-            at = BASE_TIME - 5 * HOUR,
+            media = MediaItem("Severance", MediaType.SERIES, rating = 5, day = daysAgo(0)),
+            at = now - 5 * HOUR,
         ),
-        FeedEvent(id = "e3", ownerUid = "pablo", ownerName = "Pablete", text = "tiene nuevo trabajo", at = BASE_TIME - 30 * HOUR),
+        FeedEvent(id = "e4", ownerUid = "mama", ownerName = "Mamá", text = "ha añadido una mascota: Toby", at = now - 20 * HOUR),
+        FeedEvent(
+            id = "e3",
+            ownerUid = "pablo",
+            ownerName = "Pablete",
+            text = "tiene nuevo trabajo: Desarrollador Android",
+            at =
+            now - 30 * HOUR,
+        ),
+        FeedEvent(id = "e5", ownerUid = "marta", ownerName = "Marta", text = "ha cambiado su horario de trabajo", at = now - 50 * HOUR),
+        FeedEvent(id = "e6", ownerUid = "hugo", ownerName = "Hugo", text = "ha cambiado su estado: Entrenando", at = now - 70 * HOUR),
     )
 }
