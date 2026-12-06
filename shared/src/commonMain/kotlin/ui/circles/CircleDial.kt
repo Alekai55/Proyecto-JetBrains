@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -27,10 +28,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -41,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.circulo.ui.components.Eyebrow
+import com.circulo.ui.theme.LocalPaper
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -49,23 +53,33 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Vista "dial", inspirada en el disco de los teléfonos antiguos: cada círculo es un agujero del
- * disco. Se gira arrastrando y el que queda arriba, junto al tope, se muestra en el centro.
- * Tocar un agujero lo gira hasta arriba; tocar el seleccionado o el centro lo abre.
+ * Vista "dial": el disco de un teléfono clásico. Cada círculo es un agujero del disco, con su
+ * tope metálico para el dedo y la etiqueta de papel en el centro. Como en un disco de verdad hay
+ * al menos [MIN_HOLES] agujeros: los que sobran quedan vacíos, con su número. Se gira arrastrando;
+ * el círculo que queda arriba se muestra en el centro. Tocar un agujero lo gira hasta arriba y
+ * tocar el elegido o el centro lo abre.
  */
 @Composable
 fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifier: Modifier = Modifier) {
     if (entries.isEmpty()) return
     val count = entries.size
-    val step = 360f / count
+    val slots = maxOf(count, MIN_HOLES)
+    val step = 360f / slots
     val rotation = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val ink = MaterialTheme.colorScheme.onBackground
     val accent = MaterialTheme.colorScheme.secondary
 
-    fun indexAt(value: Float) = ((-value / step).roundToInt() % count + count) % count
-    val selected = indexAt(rotation.value)
+    fun slotAt(value: Float) = ((-value / step).roundToInt() % slots + slots) % slots
+
+    // Si arriba queda un agujero vacío, cuenta el círculo más cercano.
+    fun nearestEntry(slot: Int): Int = if (slot < count) {
+        slot
+    } else {
+        (0 until count).minBy { index -> minOf((slot - index + slots) % slots, (index - slot + slots) % slots) }
+    }
+    val selected = nearestEntry(slotAt(rotation.value))
     LaunchedEffect(selected) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
 
     fun rotateTo(index: Int) = scope.launch {
@@ -76,25 +90,23 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
         rotation.animateTo(rotation.value + delta, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
     }
 
+    val tones = LocalPaper.current
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
         val sidePx = with(density) { maxWidth.toPx() }
         val center = Offset(sidePx / 2, sidePx / 2)
-        val ringRadius = sidePx * 0.37f
-        val hole = minOf(maxWidth * 0.18f, with(density) { (2 * PI.toFloat() * ringRadius / count * 0.75f).toDp() })
+        val ringRadius = sidePx * 0.35f
+        val hole = minOf(maxWidth * 0.19f, with(density) { (2 * PI.toFloat() * ringRadius / count * 0.72f).toDp() })
         val holePx = with(density) { hole.toPx() }
 
-        // Disco: dos aros de tinta y el tope, sin relieve ni sombras.
+        // Disco de baquelita, el tope metálico para el dedo y la base de papel que asoma por los agujeros.
         Canvas(
             Modifier
                 .fillMaxSize()
                 .pointerInput(count) {
                     detectDragGestures(
                         onDragEnd = {
-                            scope.launch {
-                                val snap = (rotation.value / step).roundToInt() * step
-                                rotation.animateTo(snap, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium))
-                            }
+                            rotateTo(nearestEntry(slotAt(rotation.value)))
                         },
                     ) { change, _ ->
                         val middle = Offset(size.width / 2f, size.height / 2f)
@@ -107,26 +119,72 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
                     }
                 },
         ) {
-            val outer = ringRadius + holePx / 2 + 8.dp.toPx()
-            drawCircle(ink, radius = outer, center = center, style = Stroke(1.dp.toPx()))
+            val outer = ringRadius + holePx / 2 + 10.dp.toPx()
+            // Base fija del teléfono: un aro de papel algo más grande que el disco.
+            drawCircle(tones.tab, radius = outer + 10.dp.toPx(), center = center)
+            drawCircle(ink.copy(alpha = 0.35f), radius = outer + 10.dp.toPx(), center = center, style = Stroke(1.dp.toPx()))
+            // Disco que gira.
+            drawCircle(tones.disc, radius = outer, center = center)
+            drawCircle(tones.discEdge, radius = outer, center = center, style = Stroke(2.dp.toPx()))
             drawCircle(
-                ink.copy(alpha = 0.4f),
+                tones.discEdge,
                 radius = ringRadius - holePx / 2 - 8.dp.toPx(),
                 center = center,
-                style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 5.dp.toPx()))),
+                style = Stroke(1.dp.toPx()),
             )
-            // Tope del dial: un pequeño triángulo coral sobre el aro.
-            val top = center.y - outer
-            val half = 7.dp.toPx()
+            // Tope para el dedo: una pieza metálica a la derecha del agujero de arriba.
+            rotate(degrees = step / 2f, pivot = center) {
+                val width = 7.dp.toPx()
+                val from = center.y - outer - 6.dp.toPx()
+                val to = center.y - ringRadius + holePx * 0.1f
+                drawRoundRect(
+                    tones.metal,
+                    topLeft = Offset(center.x - width / 2, from),
+                    size = Size(width, to - from),
+                    cornerRadius = CornerRadius(width / 2),
+                )
+                drawRoundRect(
+                    tones.metalShine,
+                    topLeft = Offset(center.x - width / 2 + 1.5f.dp.toPx(), from + 3.dp.toPx()),
+                    size = Size(1.5f.dp.toPx(), to - from - 6.dp.toPx()),
+                    cornerRadius = CornerRadius(1.dp.toPx()),
+                )
+            }
+            // Marca coral en la base: el círculo de arriba es el elegido.
+            val top = center.y - outer - 10.dp.toPx()
+            val half = 6.dp.toPx()
             drawPath(
                 Path().apply {
-                    moveTo(center.x - half, top - half * 1.4f)
-                    lineTo(center.x + half, top - half * 1.4f)
-                    lineTo(center.x, top + 1.dp.toPx())
+                    moveTo(center.x - half, top - half * 1.2f)
+                    lineTo(center.x + half, top - half * 1.2f)
+                    lineTo(center.x, top + 3.dp.toPx())
                     close()
                 },
                 accent,
             )
+        }
+
+        // Agujeros vacíos, con el número impreso en la base.
+        for (slot in count until slots) {
+            val theta = (slot * step + rotation.value) * PI.toFloat() / 180f
+            val x = center.x + ringRadius * sin(theta)
+            val y = center.y - ringRadius * cos(theta)
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset { IntOffset((x - holePx / 2).roundToInt(), (y - holePx / 2).roundToInt()) }
+                    .size(hole)
+                    .clip(CircleShape)
+                    .background(tones.page)
+                    .border(2.dp, tones.discEdge, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "${(slot + 1) % 10}",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                )
+            }
         }
 
         entries.forEachIndexed { index, entry ->
@@ -140,23 +198,28 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
                     .offset { IntOffset((x - holePx / 2).roundToInt(), (y - holePx / 2).roundToInt()) }
                     .size(hole)
                     .clip(CircleShape)
+                    .background(tones.page)
+                    .border(if (isSelected) 3.dp else 2.dp, if (isSelected) accent else tones.discEdge, CircleShape)
                     .clickable(role = Role.Button) { if (isSelected) onOpen(entry) else rotateTo(index) },
                 contentAlignment = Alignment.Center,
             ) {
-                CircleSeal(entry, hole)
-                if (isSelected) Box(Modifier.size(hole).border(2.dp, accent, CircleShape))
+                CircleSeal(entry, hole * 0.88f)
             }
         }
 
+        // Etiqueta de papel del centro, como la del número en los teléfonos antiguos.
         val entry = entries[selected]
         Column(
             Modifier
-                .fillMaxWidth(0.44f)
+                .fillMaxWidth(0.42f)
                 .aspectRatio(1f)
                 .clip(CircleShape)
-                .border(1.dp, ink, CircleShape)
+                .background(tones.card)
+                .border(4.dp, tones.discEdge, CircleShape)
+                .padding(4.dp)
+                .border(1.dp, accent.copy(alpha = 0.6f), CircleShape)
                 .clickable(role = Role.Button) { onOpen(entry) }
-                .padding(14.dp),
+                .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -173,7 +236,15 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text("Abrir", style = MaterialTheme.typography.labelMedium, color = accent, modifier = Modifier.padding(top = 4.dp))
+            Text(
+                "Abrir",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }
+
+/** Un disco de teléfono tiene diez agujeros; con menos de ocho parecería vacío. */
+private const val MIN_HOLES = 8
