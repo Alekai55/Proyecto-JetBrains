@@ -2,7 +2,7 @@
   Commit + push rápido.
   Uso:
     .\scripts\commit.ps1 "feat: mensaje"                 # añade todo
-    .\scripts\commit.ps1 "fix: algo" app/src/main/x.kt   # solo esas rutas
+    .\scripts\commit.ps1 "fix: algo" shared/src/commonMain/kotlin/ui/App.kt   # solo esas rutas
     .\scripts\commit.ps1 "wip" -NoPush                   # sin push
 #>
 param(
