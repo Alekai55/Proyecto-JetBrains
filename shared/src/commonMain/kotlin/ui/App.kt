@@ -1,5 +1,6 @@
 package com.carcheck.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -72,8 +73,12 @@ private sealed interface Editing {
  * (backed by a file in their own app folder) and host this composable.
  */
 @Composable
-fun App(repository: GarageRepository) {
-    CarCheckTheme {
+fun App(repository: GarageRepository) = App(repository, initialTab = 0, dark = null)
+
+/** [initialTab] and [dark] let the desktop screenshot tool render every tab in both themes. */
+@Composable
+internal fun App(repository: GarageRepository, initialTab: Int, dark: Boolean?) {
+    CarCheckTheme(dark = dark ?: isSystemInDarkTheme()) {
         CompositionLocalProvider(LocalFormats provides Formats.forLanguage(Locale.current.language)) {
             val garage by repository.garage.collectAsStateWithLifecycle()
             val current = garage
@@ -81,7 +86,7 @@ fun App(repository: GarageRepository) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 return@CompositionLocalProvider
             }
-            var tab by rememberSaveable { mutableStateOf(Tab.Fuel) }
+            var tab by rememberSaveable { mutableStateOf(Tab.entries[initialTab]) }
             var editing by remember { mutableStateOf<Editing?>(null) }
             val snackbar = remember { SnackbarHostState() }
             val scope = rememberCoroutineScope()

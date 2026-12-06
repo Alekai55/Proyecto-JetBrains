@@ -68,3 +68,14 @@ compose.desktop {
         }
     }
 }
+
+// Renders the screenshots of the README with the sample data (no window needed).
+tasks.register<JavaExec>("screenshots") {
+    group = "documentation"
+    description = "Renders every tab to PNG in build/screenshots."
+    val desktop = kotlin.targets.getByName("desktop").compilations.getByName("main")
+    dependsOn(desktop.compileTaskProvider)
+    classpath(desktop.output.allOutputs, desktop.runtimeDependencyFiles)
+    mainClass.set("com.carcheck.ScreenshotsKt")
+    args(layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
+}
