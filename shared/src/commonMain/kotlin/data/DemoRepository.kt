@@ -80,7 +80,8 @@ class DemoRepository : CirculoRepository {
 
     override suspend fun acceptRequest(request: ContactRequest) {
         requests.update { it - request }
-        people.update { it + UserProfile(uid = request.fromUid, firstName = request.fromName) }
+        val profile = DemoData.pendingPeople[request.fromUid] ?: UserProfile(uid = request.fromUid, firstName = request.fromName)
+        people.update { list -> list.filterNot { it.uid == profile.uid } + profile }
     }
 
     override suspend fun rejectRequest(request: ContactRequest) {
@@ -126,7 +127,7 @@ class DemoRepository : CirculoRepository {
     override suspend fun createSharedCircle(name: String, categories: List<String>, invite: List<String>): String {
         val id = "s${now()}"
         shared.update {
-            it + SharedCircle(id = id, name = name, memberIds = listOf(DemoData.ME), createdBy = DemoData.ME, code = "DEMO42")
+            it + SharedCircle(id = id, name = name, memberIds = listOf(DemoData.ME), createdBy = DemoData.ME, code = demoCode(id))
         }
         settings.update { it + (id to CircleSettings(id, categories = categories)) }
         inviteToCircle(id, invite)
@@ -150,8 +151,10 @@ class DemoRepository : CirculoRepository {
             it + SharedCircle(
                 id = invite.circleId,
                 name = invite.circleName,
-                memberIds = listOf(invite.fromUid, DemoData.ME, "lucia"),
+                memberIds = listOf(invite.fromUid, DemoData.ME, "pablo").distinct(),
+                createdBy = invite.fromUid,
                 activated = true,
+                code = demoCode(invite.circleId),
             )
         }
         settings.update { it + (invite.circleId to CircleSettings(invite.circleId, categories = categories)) }
@@ -169,7 +172,19 @@ class DemoRepository : CirculoRepository {
 
     override suspend fun joinCircleByCode(code: String, categories: List<String>) {
         require(code.isNotBlank()) { "Escribe el código del círculo" }
-        createSharedCircle("Círculo $code", categories, emptyList())
+        // En la demo, el círculo del código ya tiene a dos de tus contactos: queda activo al entrar.
+        val id = "c$code"
+        shared.update { list ->
+            list.filterNot { it.id == id } + SharedCircle(
+                id = id,
+                name = "Círculo $code",
+                memberIds = listOf("lucia", "ana", DemoData.ME),
+                createdBy = "lucia",
+                activated = true,
+                code = code,
+            )
+        }
+        settings.update { it + (id to CircleSettings(id, categories = categories)) }
     }
 
     override suspend fun renameCircle(circleId: String, name: String, photo: String) {
@@ -190,6 +205,9 @@ class DemoRepository : CirculoRepository {
     override val sampleDeviceContacts: List<DeviceContact> = DemoData.deviceContacts
 
     private fun now(): Long = Clock.System.now().toEpochMilliseconds()
+
+    /** Código de seis caracteres estable para un círculo de la demo. */
+    private fun demoCode(id: String): String = (id.hashCode().toUInt().toString(36).uppercase() + "XYZWQK").take(SHARE_CODE_LENGTH)
 
     private companion object {
         const val SHARE_CODE_LENGTH = 6
@@ -334,6 +352,19 @@ internal object DemoData {
 
     val invites = listOf(
         CircleInvite(id = "dam_me", circleId = "dam", circleName = "Clase DAM", fromUid = "lucia", fromName = "Lucía", toUid = ME),
+    )
+
+    /** Quien te ha mandado una solicitud, con su tarjeta completa para cuando la aceptes. */
+    val pendingPeople = mapOf(
+        "marcos" to UserProfile(
+            uid = "marcos",
+            firstName = "Marcos",
+            lastName = "Vidal",
+            phone = "600 000 009",
+            status = "Recién llegado a Círculo",
+            job = "Fotógrafo",
+            hobbies = listOf("Surf"),
+        ),
     )
 
     val requests = listOf(
