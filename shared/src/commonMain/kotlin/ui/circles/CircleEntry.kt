@@ -16,6 +16,7 @@ import com.circulo.domain.PrivateCircle
 import com.circulo.domain.SharedCircle
 import com.circulo.domain.UserProfile
 import com.circulo.ui.components.Avatar
+import com.circulo.ui.util.peopleCount
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -35,8 +36,8 @@ data class CircleEntry(
     val subtitle: String
         get() = when {
             isPending -> "Pendiente · faltan $missing"
-            isShared -> "Compartido · $memberCount personas"
-            else -> "Privado · $memberCount personas"
+            isShared -> "Compartido · ${peopleCount(memberCount)}"
+            else -> "Privado · ${peopleCount(memberCount)}"
         }
 }
 

@@ -68,6 +68,7 @@ import com.circulo.ui.theme.coverColorFor
 import com.circulo.ui.theme.notebookRow
 import com.circulo.ui.theme.paperGrain
 import com.circulo.ui.theme.ruledPage
+import com.circulo.ui.util.peopleCount
 
 private const val CIRCLE_CODE_LENGTH = 6
 
@@ -280,7 +281,7 @@ private fun CircleBooklet(entry: CircleEntry, modifier: Modifier = Modifier, onC
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                if (entry.isPending) "Faltan ${entry.missing}" else "${entry.memberCount} personas",
+                if (entry.isPending) "Faltan ${entry.missing}" else peopleCount(entry.memberCount),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (entry.isPending) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
             )

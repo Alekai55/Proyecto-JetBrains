@@ -3,6 +3,7 @@ package com.circulo.ui
 import com.circulo.ui.util.Birthdays
 import com.circulo.ui.util.indexLetterOf
 import com.circulo.ui.util.initialsOf
+import com.circulo.ui.util.peopleCount
 import com.circulo.ui.util.sortKeyOf
 import com.circulo.ui.util.urlEncode
 import kotlinx.datetime.LocalDate
@@ -43,5 +44,11 @@ class UiUtilsTest {
         assertEquals("AM", initialsOf("Alex Martín"))
         assertEquals("Calle%20Mayor%2C%201", urlEncode("Calle Mayor, 1"))
         assertEquals("%C3%91", urlEncode("Ñ"))
+    }
+
+    @Test
+    fun peopleCountAgreesInNumber() {
+        assertEquals("1 persona", peopleCount(1))
+        assertEquals("4 personas", peopleCount(4))
     }
 }

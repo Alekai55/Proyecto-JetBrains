@@ -18,6 +18,7 @@ import com.circulo.android.circles.callableCircles
 import com.circulo.android.circles.dialNumber
 import com.circulo.data.CirculoRepository
 import com.circulo.data.Repositories
+import com.circulo.ui.util.peopleCount
 import kotlinx.coroutines.launch
 
 /** Pantalla principal en el coche: la lista de círculos. */
@@ -51,7 +52,7 @@ class CirclesCarScreen(carContext: CarContext, private val repository: CirculoRe
             list.addItem(
                 Row.Builder()
                     .setTitle(circle.name)
-                    .addText("${if (circle.isShared) "Compartido" else "Privado"} · ${circle.people.size} personas")
+                    .addText("${if (circle.isShared) "Compartido" else "Privado"} · ${peopleCount(circle.people.size)}")
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(PeopleCarScreen(carContext, circle)) }
                     .build(),

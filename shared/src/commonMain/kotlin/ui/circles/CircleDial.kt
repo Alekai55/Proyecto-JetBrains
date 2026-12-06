@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.circulo.ui.components.Eyebrow
 import com.circulo.ui.theme.LocalPaper
+import com.circulo.ui.util.peopleCount
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -232,7 +233,7 @@ fun CircleDial(entries: List<CircleEntry>, onOpen: (CircleEntry) -> Unit, modifi
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                if (entry.isPending) "Faltan ${entry.missing}" else "${entry.memberCount} personas",
+                if (entry.isPending) "Faltan ${entry.missing}" else peopleCount(entry.memberCount),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

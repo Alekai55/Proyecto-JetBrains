@@ -52,3 +52,6 @@ fun urlEncode(text: String): String = buildString {
 fun phoneUri(phone: String): String = "tel:" + phone.filter { it.isDigit() || it == '+' }
 
 fun mapsUri(address: String): String = "https://www.google.com/maps/search/?api=1&query=" + urlEncode(address)
+
+/** "1 persona", "3 personas". */
+fun peopleCount(count: Int): String = if (count == 1) "1 persona" else "$count personas"

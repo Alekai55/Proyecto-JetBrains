@@ -51,6 +51,7 @@ import com.circulo.ui.components.rememberCopyText
 import com.circulo.ui.components.rememberPhotoPicker
 import com.circulo.ui.contacts.ShareLocationDialog
 import com.circulo.ui.privacy.CategoryPicker
+import com.circulo.ui.util.peopleCount
 
 private enum class SharedSheet { MEMBERS, WHAT_I_SHOW, INVITE }
 
@@ -160,7 +161,7 @@ fun SharedCircleScreen(viewModel: AppViewModel, circleId: String, onBack: () -> 
             }
             Rule()
             Column {
-                CircleOption("Participantes", "${circle.memberIds.size} personas") { sheet = SharedSheet.MEMBERS }
+                CircleOption("Participantes", peopleCount(circle.memberIds.size)) { sheet = SharedSheet.MEMBERS }
                 CircleOption("Foto y nombre", "El nombre oficial y el tuyo") { editing = true }
                 CircleOption("Qué muestras", showSummary(settings)) { sheet = SharedSheet.WHAT_I_SHOW }
                 CircleOption("Invitar", "Con tus contactos o el código ${circle.code}") { sheet = SharedSheet.INVITE }
