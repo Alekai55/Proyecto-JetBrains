@@ -42,6 +42,7 @@ import com.circulo.ui.components.Rule
 import com.circulo.ui.components.ScreenHeader
 import com.circulo.ui.contacts.contactCount
 import com.circulo.ui.privacy.CategoryPicker
+import com.circulo.ui.theme.dotGrid
 
 /** Ajustes: apariencia, privacidad, avisos, ayuda y cuenta. */
 @Composable
@@ -53,7 +54,7 @@ fun SettingsScreen(viewModel: AppViewModel, deviceAgenda: DeviceContactsState, o
     var pushSoon by remember { mutableStateOf(false) }
     val defaults = privacy.defaultCategories.mapNotNull(Category::fromId).toSet()
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().dotGrid()) {
         ScreenHeader(eyebrow = "Ajustes", title = "A tu manera")
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),

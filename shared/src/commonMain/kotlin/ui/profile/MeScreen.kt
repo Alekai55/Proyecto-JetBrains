@@ -4,13 +4,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -26,6 +27,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,13 +49,15 @@ import com.circulo.ui.components.InkIcon
 import com.circulo.ui.components.InkIconButton
 import com.circulo.ui.components.InkListRow
 import com.circulo.ui.components.InkSheet
-import com.circulo.ui.components.Rule
 import com.circulo.ui.components.ScreenHeader
+import com.circulo.ui.theme.LocalPaper
+import com.circulo.ui.theme.cardStock
+import com.circulo.ui.theme.paperGrain
 import com.circulo.ui.util.Dates
 
 /**
- * Mi tarjeta: foto grande, estado, código tapado hasta tocarlo, tres cajas (teléfono, correo y
- * cumpleaños), "Mis datos" con el lápiz para editar y "Quién ve cada dato".
+ * Mi tarjeta, como una ficha de Rolodex: foto, nombre, estado, teléfono, correo, cumpleaños y el
+ * código tapado hasta tocarlo. Debajo, "Mis datos", "Quién ve cada dato" y "Mi día".
  */
 @Composable
 fun MeScreen(viewModel: AppViewModel, onEdit: () -> Unit, onPreviewAs: (String) -> Unit, onMyDay: () -> Unit) {
@@ -61,7 +69,7 @@ fun MeScreen(viewModel: AppViewModel, onEdit: () -> Unit, onPreviewAs: (String) 
     var editingStatus by remember { mutableStateOf(false) }
     val profile = me ?: return
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().paperGrain()) {
         ScreenHeader(eyebrow = "Yo", title = "Mi tarjeta") {
             InkIconButton(InkIcon.PENCIL, "Editar mis datos", onClick = onEdit)
         }
@@ -69,16 +77,23 @@ fun MeScreen(viewModel: AppViewModel, onEdit: () -> Unit, onPreviewAs: (String) 
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Avatar(profile, 148.dp)
-                Spacer(Modifier.height(12.dp))
-                Text(profile.fullName.ifBlank { profile.displayName }, style = MaterialTheme.typography.headlineMedium)
-                if (profile.alias.isNotBlank()) {
-                    Text(
-                        "«${profile.alias}»",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            RolodexCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(profile, 92.dp)
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            profile.fullName.ifBlank { profile.displayName },
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
+                        if (profile.alias.isNotBlank()) {
+                            Text(
+                                "«${profile.alias}»",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 Text(
                     profile.status.ifBlank { "Toca para poner un estado" },
@@ -89,19 +104,16 @@ fun MeScreen(viewModel: AppViewModel, onEdit: () -> Unit, onPreviewAs: (String) 
                         MaterialTheme.colorScheme.onBackground
                     },
                     modifier = Modifier
-                        .padding(top = 10.dp)
+                        .padding(top = 12.dp, bottom = 4.dp)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)
                         .clickable(role = Role.Button) { editingStatus = true }
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                 )
+                CardLine("Teléfono", profile.phone)
+                CardLine("Correo", profile.email)
+                CardLine("Cumpleaños", Dates.parse(profile.birthday)?.let(Dates::pretty).orEmpty())
+                ShareCode(profile.shareCode, codeVisible) { codeVisible = !codeVisible }
             }
-            ShareCode(profile.shareCode, codeVisible) { codeVisible = !codeVisible }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FactBox("Teléfono", profile.phone, Modifier.weight(1f))
-                FactBox("Correo", profile.email, Modifier.weight(1f))
-                FactBox("Cumpleaños", Dates.parse(profile.birthday)?.let(Dates::pretty).orEmpty(), Modifier.weight(1f))
-            }
-            Rule()
             Column {
                 MeOption(InkIcon.PENCIL, "Mis datos", "Casa, trabajo, pareja, mascotas, gustos…", onEdit)
                 MeOption(InkIcon.EYE, "Quién ve cada dato", "Cuántos contactos ven cada categoría") { whoSees = true }
@@ -150,15 +162,77 @@ fun MeScreen(viewModel: AppViewModel, onEdit: () -> Unit, onPreviewAs: (String) 
     }
 }
 
+/**
+ * Ficha de Rolodex: cartulina con la línea coral de arriba, renglones para los datos y los dos
+ * troqueles de abajo con los que se engancha en el tarjetero.
+ */
+@Composable
+private fun RolodexCard(content: @Composable ColumnScope.() -> Unit) {
+    val tones = LocalPaper.current
+    val accent = MaterialTheme.colorScheme.secondary
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .cardStock()
+            .drawWithContent {
+                drawContent()
+                // Línea de cabecera, como en las fichas de cartulina.
+                drawLine(accent, Offset(16.dp.toPx(), 10.dp.toPx()), Offset(size.width - 16.dp.toPx(), 10.dp.toPx()), 2.dp.toPx())
+                // Troqueles del tarjetero: dos medias lunas abiertas por el borde de abajo.
+                val notch = 13.dp.toPx()
+                listOf(0.3f, 0.7f).forEach { fraction ->
+                    val c = Offset(size.width * fraction, size.height)
+                    drawCircle(tones.page, radius = notch, center = c)
+                    drawArc(
+                        tones.cardEdge,
+                        startAngle = 180f,
+                        sweepAngle = 180f,
+                        useCenter = false,
+                        topLeft = c - Offset(notch, notch),
+                        size = Size(notch * 2, notch * 2),
+                        style = Stroke(1.dp.toPx()),
+                    )
+                }
+            }
+            .padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 34.dp),
+        content = content,
+    )
+}
+
+/** Un renglón de la ficha: etiqueta pequeña a la izquierda y el dato sobre la línea. */
+@Composable
+private fun CardLine(label: String, value: String) {
+    val ruling = LocalPaper.current.ruling
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind { drawLine(ruling, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+            .padding(top = 10.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Eyebrow(label, Modifier.width(104.dp).padding(bottom = 2.dp))
+        // Una sola línea que encoge la letra si no cabe: un correo no debe partirse a mitad.
+        val style = MaterialTheme.typography.bodyLarge
+        BasicText(
+            value.ifBlank { "—" },
+            style = style.copy(color = MaterialTheme.colorScheme.onBackground),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize),
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 /** El código de amigo va tapado: se enseña al tocarlo para que nadie lo lea por encima del hombro. */
 @Composable
 private fun ShareCode(code: String, visible: Boolean, onToggle: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
+            .padding(top = 14.dp)
             .border(1.dp, MaterialTheme.colorScheme.onBackground, MaterialTheme.shapes.medium)
             .clickable(role = Role.Button, onClick = onToggle)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -169,27 +243,6 @@ private fun ShareCode(code: String, visible: Boolean, onToggle: () -> Unit) {
             )
         }
         InkGlyph(if (visible) InkIcon.EYE else InkIcon.LOCK, if (visible) "Ocultar código" else "Mostrar código")
-    }
-}
-
-@Composable
-private fun FactBox(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .defaultMinSize(minHeight = 72.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Eyebrow(label)
-        // Una sola línea que encoge la letra si no cabe: un correo no debe partirse a mitad.
-        val style = MaterialTheme.typography.bodyMedium
-        BasicText(
-            value.ifBlank { "—" },
-            style = style.copy(color = MaterialTheme.colorScheme.onBackground),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
-        )
     }
 }
 
