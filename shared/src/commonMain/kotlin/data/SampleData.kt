@@ -41,7 +41,7 @@ object SampleData {
             Wash(104, daysAgo(37), WashType.Interior, WashPlace.SelfService, 3.0),
             Wash(105, daysAgo(9), WashType.Exterior, WashPlace.Tunnel, 8.5),
         )
-        return Garage(Vehicle(plate = "1234KMP", model = "Daewoo Lacetti", currentKm = 187_290), refuels, washes)
+        return Garage(Vehicle(plate = "1234KMP", model = "Daewoo Lacetti", currentKm = 187_290), refuels, washes, lastBackup = daysAgo(5))
     }
 
     private data class RefuelRow(val daysAgo: Int, val liters: Double, val price: Double, val odometer: Int, val full: Boolean)

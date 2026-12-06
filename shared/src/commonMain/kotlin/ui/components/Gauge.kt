@@ -3,7 +3,6 @@ package com.carcheck.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,8 +36,8 @@ import kotlin.math.sin
 fun SpendingGauge(ratio: Float, value: String, caption: String, description: String, modifier: Modifier = Modifier) {
     val colors = LocalGaugeColors.current
     val animated by animateFloatAsState(ratio.coerceIn(0f, 2f) / 2f, tween(durationMillis = 900))
-    Box(modifier.fillMaxWidth().semantics { contentDescription = description }, contentAlignment = Alignment.BottomCenter) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(2f).padding(horizontal = 24.dp, vertical = 8.dp)) {
+    Column(modifier.fillMaxWidth().semantics { contentDescription = description }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Canvas(Modifier.fillMaxWidth().aspectRatio(2.2f).padding(horizontal = 32.dp, vertical = 8.dp)) {
             val strokeWidth = size.height * 0.11f
             val diameter = minOf(size.width, size.height * 2) - strokeWidth
             val topLeft = Offset((size.width - diameter) / 2, strokeWidth / 2)
@@ -68,9 +67,7 @@ fun SpendingGauge(ratio: Float, value: String, caption: String, description: Str
             drawLine(colors.needle, center, tip, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
             drawCircle(colors.needle, radius = 7.dp.toPx(), center = center)
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = 0.dp)) {
-            Text(value, style = MaterialTheme.typography.headlineMedium.merge(TabularNumbers))
-            Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text(value, style = MaterialTheme.typography.headlineMedium.merge(TabularNumbers))
+        Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

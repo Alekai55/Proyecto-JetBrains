@@ -90,7 +90,7 @@ class GarageRepository(private val store: TextStore, scope: CoroutineScope) {
     suspend fun replaceAll(garage: Garage) = update { current -> garage.copy(lastBackup = current.lastBackup) }
 
     /** Fills the app with [SampleData], so it can be tried without typing half a year of refuels. */
-    suspend fun loadSample(today: LocalDate) = replaceAll(SampleData.garage(today))
+    suspend fun loadSample(today: LocalDate) = update { SampleData.garage(today) }
 
     private suspend fun update(change: (Garage) -> Garage) {
         mutex.withLock {

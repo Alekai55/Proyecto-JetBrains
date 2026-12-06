@@ -37,7 +37,7 @@ jobs:
           tail -n 5 xcodebuild.log
       - name: Package the simulator app
         run: |
-          APP=$(find ~/Library/Developer/Xcode/DerivedData -path "*Debug-iphonesimulator/*.app" -maxdepth 6 | head -n 1)
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -maxdepth 6 -type d -path "*Debug-iphonesimulator/*.app" -print -quit)
           ditto -c -k --keepParent "$APP" car-check-ios-simulator.zip
       - uses: actions/upload-artifact@v4
         with:
