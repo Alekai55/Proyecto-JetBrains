@@ -1,106 +1,124 @@
-# Círculo
+# Car Check
 
-Contacts app that works as a small private social network. Everyone keeps their own card up to date and decides what each **circle** (Family, Work, close friends…) and each person can see.
+**Know what your car really costs.** Log refuels and washes in seconds; Car Check works out the real consumption between full tanks, the cost per kilometre and what every month costs you, and shows it as a fuel gauge.
 
-Built with **Kotlin Multiplatform** and **Compose Multiplatform** for Android, iOS and Android Auto.
+One Kotlin Multiplatform codebase for **Android, iOS, desktop and Android Auto**. Logic, storage and the whole user interface (Compose Multiplatform) live in `shared/`.
 
-![Contacts, circles dial, my card and news](docs/screenshots/resumen.png)
-
-## Look and feel
-
-Each tab is drawn as a real paper object, all with Compose `Canvas`, `drawBehind` and `Path` (no bitmaps), so it scales to any screen and has a matching dark mode. Backgrounds stay low-contrast, so text always sits on an almost plain surface.
-
-| Tab | Inspired by |
-|---|---|
-| **News** | A cork board: each update is a note pinned or taped to it. |
-| **Contacts** | A ruled address book with a red margin, the letter of each section in the margin and an A-Z index of tabs. |
-| **Circles** | A rotary phone dial (default), small address booklets, or a list on the same ruled page as Contacts. Shared circles have an orbit; private ones a dashed ring and a padlock. |
-| **Me** | A Rolodex-style contact card with your phone, email, birthday and a hidden friend code. |
-| **Settings** | Dotted notebook paper, same layout as always. |
+Built by Alejandro (Patochos) for the [Kotlin Multiplatform Contest](https://kotlinconf.com/contest-rules/) 2026. Read the [essay](docs/ESSAY.md).
 
 <p>
-  <img src="docs/screenshots/circulos_tarjetas.png" alt="Circles as address booklets" width="200">
-  <img src="docs/screenshots/circulos_lista.png" alt="Circles as a list" width="200">
-  <img src="docs/screenshots/contactos_oscuro.png" alt="Contacts in dark mode" width="200">
-  <img src="docs/screenshots/yo_oscuro.png" alt="My card in dark mode" width="200">
+  <img src="docs/screenshots/fuel_en.png" width="240" alt="Fuel tab: spending gauge, key figures and consumption chart">
+  <img src="docs/screenshots/washes_en.png" width="240" alt="Washes tab">
+  <img src="docs/screenshots/fuel_es_dark.png" width="240" alt="Fuel tab in Spanish and dark mode">
 </p>
 
-**Share your location.** From a contact or a shared circle, *Location* gets your current position once (Android `LocationManager`, iOS `CLLocationManager`, behind one `expect`/`actual` function) and sends it as a maps link through the share sheet: "Estoy aquí: https://maps.google.com/?q=…". Círculo never stores it. You can also send your saved home or work address. Live location is shown as *coming soon*.
+## Features
 
-<p>
-  <img src="docs/screenshots/ubicacion.png" alt="Share location dialog" width="200">
-  <img src="docs/screenshots/ficha_contacto.png" alt="A contact's card" width="200">
-  <img src="docs/screenshots/circulo_compartido.png" alt="A shared circle" width="200">
-  <img src="docs/screenshots/novedades_oscuro.png" alt="News board in dark mode" width="200">
-</p>
+- **Fuel gauge for your wallet.** The needle shows this month's fuel spending against your monthly average. Past half way the arc turns red.
+- **Real consumption.** L/100 km measured between two full tanks, adding any partial refuels in between, weighted by distance. A bar chart of the last tanks highlights the thirsty ones.
+- **Cost per km, average €/L, total spent**, all from the data you typed, nothing estimated.
+- **Washes**: type (exterior, interior, full), place (tunnel, self-service, by hand), optional price and notes, and "last wash 9 days ago".
+- **Android Auto**: the same figures on the car screen, the latest refuels, and *I washed the car* in two taps.
+- **Your data stays on the device.** One JSON file in the app's private folder. Export a backup through the share sheet (or a save dialog on desktop) and import it from a file or the clipboard. The format is the same as the original Car Check web app, so backups move between versions.
+- **English and Spanish**, with numbers and dates in each language's style (`1,459 €/L` or `1.459 €/L`). Light and dark themes.
+- **Try it in one tap**: an empty app offers to load half a year of sample data.
 
-## Beyond the app (Android)
+## Platforms and how to run them
 
-Círculo is meant to replace the contacts app, so the people you call most are also reachable without opening it.
+Requirements for every platform: **Git** and a **JDK 17 or newer** (Gradle downloads the JDK 25 it runs on automatically). Clone the repository first:
 
-**Android Auto.** A calling app built with Car App Library templates: *Circles → person → call*. It lists shared and private circles, but only the people who share their phone number with you. Without a session on the phone the car shows a short message instead.
+```bash
+git clone https://github.com/Alekai55/Proyecto-JetBrains.git
+cd Proyecto-JetBrains
+```
 
-**Home screen widget.** One circle on the home screen, drawn in the same paper-and-ink style as the app (light and dark). Each person has a call button; the subtitle shows a birthday coming up this week or their status. You pick the circle when you add the widget and can change it later from the widget's settings. Built with Jetpack Glance.
+On Windows use `gradlew.bat` instead of `./gradlew`.
 
-<p>
-  <img src="docs/screenshots/widget.png" alt="Widget with the circle Los 4 on the home screen" width="300">
-  <img src="docs/screenshots/widget_elegir.png" alt="Choosing which circle the widget shows" width="300">
-</p>
+### Android (phone)
 
-**Birthday reminder.** A daily WorkManager job (9:00) checks your contacts and posts a notification with a *Call* button. On the lock screen it only says that someone has a birthday, not who. It needs no server and follows the birthday switch in Settings.
-
-## Project structure
-
-| Module | Content |
-|---|---|
-| `core/` | Pure domain logic (privacy resolver, shared circles, feed events), tested on Android and iOS. |
-| `shared/` | Firebase repository (GitLive), demo repository, settings and the whole UI in `commonMain`. |
-| `androidApp/` | Android entry point, Android Auto (`car/`), home screen widget (`widget/`) and birthday reminder (`notify/`). |
-| `iosApp/` | Xcode project that embeds the `Shared` framework. |
-
-## Shared code
-
-About **88 %** of the Kotlin code lives in common source sets (`core/commonMain` and `shared/commonMain`): the domain logic, the Firebase data layer, settings and the entire Compose Multiplatform UI. Platform code is limited to entry points, system pickers (photos, contacts, location, share sheet), Android Auto, the widget and notifications.
-
-| Source set | Non-blank Kotlin lines |
-|---|---|
-| `core/commonMain` + `shared/commonMain` | ~6,800 |
-| `shared/androidMain` + `shared/iosMain` | ~380 |
-| `androidApp` (entry point, Android Auto, widget, notifications) | ~570 |
-
-## Requirements
-
-- JDK 21+, Android Studio (latest stable) with the Kotlin Multiplatform plugin.
-- For iOS: macOS with Xcode 16+.
-- A Firebase project (free Spark plan) with Email/Password auth and Firestore.
-
-## Run it
-
-### Android
-1. Firebase console → add an Android app with package `com.circulo.app` → copy `google-services.json` into `androidApp/`.
-2. `./gradlew :androidApp:installDebug` or run `androidApp` from Android Studio.
-
-### iOS
-1. Firebase console → add an iOS app with bundle id `com.circulo.app` → copy `GoogleService-Info.plist` into `iosApp/iosApp/`.
-2. Open `iosApp/iosApp.xcodeproj` in Xcode, set your team in `Configuration/Config.xcconfig` and run. Xcode builds the shared framework with Gradle automatically.
+- **Android Studio**: open the project folder, wait for the Gradle sync, choose the `androidApp` run configuration and a device or emulator (Android 8.0+), and press Run.
+- **Command line** (Android SDK installed and `ANDROID_HOME` or `local.properties` pointing to it): `./gradlew :androidApp:installDebug` with a device connected.
+- **No build needed**: every CI run on GitHub Actions uploads the APK. Open the latest *Android and desktop* run in the Actions tab and download `car-check-android-debug`.
 
 ### Android Auto
-1. Install the app on the phone (see Android).
-2. On the computer, install the **Desktop Head Unit** from the Android SDK Manager (SDK Tools → Android Auto Desktop Head Unit Emulator).
-3. On the phone, open Android Auto settings, tap the version 10 times to enable developer mode, then choose **Start head unit server** and enable **Unknown sources**.
-4. `adb forward tcp:5277 tcp:5277` and start `desktop-head-unit` from `$ANDROID_SDK/extras/google/auto/`.
-5. Open **Círculo** in the head unit: circles → person → call.
 
-### Firestore rules
-`firebase deploy --only firestore:rules,firestore:indexes`
+The car screen is served by `CarCheckCarAppService` (Car App Library templates).
 
-## Tests
+1. Install the app on the phone (above) and open it once. Tap *Try it with sample data* to have something to show.
+2. On the phone, open **Android Auto settings**, tap *Version* ten times to unlock developer settings, and in the ⋮ menu enable **Unknown sources** (needed for apps not installed from Google Play). Then choose *Start head unit server*.
+3. In Android Studio's SDK Manager, *SDK Tools* tab, install **Android Auto Desktop Head Unit Emulator**.
+4. Connect the phone by USB and run:
+   ```bash
+   adb forward tcp:5277 tcp:5277
+   $ANDROID_HOME/extras/google/auto/desktop-head-unit      # desktop-head-unit.exe on Windows
+   ```
+5. Car Check appears in the launcher of the head unit: dashboard → *Latest refuels* or *I washed the car* → type → place.
 
-`./gradlew ktlintCheck :core:allTests :shared:testAndroidHostTest :androidApp:testDebugUnitTest` checks the code style and runs the domain, UI and Android tests. The Android Auto screens are tested with the Car App Library test host (`androidx.car.app:app-testing`) and the reminder notification with Robolectric. The iOS build and the domain tests on the iOS simulator run in GitHub Actions (`.github/workflows/ios.yml`).
+### iOS
 
-## Demo mode
+Needs a Mac with **Xcode 16** or newer.
 
-Without `google-services.json` / `GoogleService-Info.plist` the app starts in demo mode, so every screen can be tried without a Firebase project. Tap **Entrar en la demo** on the sign-in screen. The demo has eight sample contacts plus a few phone address-book entries, a pending contact request, two private circles (*Familia* and *Trabajo*), a shared circle (*Los 4*) and a circle invitation, with dates relative to today so birthdays and news always look current. Everything you do (accept a request, create or join a circle, edit your card) works in memory.
+1. Open `iosApp/iosApp.xcodeproj` in Xcode (the first build compiles the Kotlin framework through Gradle, so it takes a few minutes).
+2. Choose an iPhone simulator and press Run.
+3. To run on a real iPhone, set your team in *Signing & Capabilities* (or `TEAM_ID` in `iosApp/Configuration/Config.xcconfig`).
+
+Without a Mac: the *iOS* workflow on GitHub Actions builds the app for the simulator on every pull request and uploads `car-check-ios-simulator.zip`. On any Mac it runs with `xcrun simctl install booted "Car Check.app"`.
+
+### Desktop (Windows, macOS, Linux)
+
+```bash
+./gradlew :shared:run
+```
+
+Data is stored in `~/.car-check/garage.json`. `./gradlew :shared:packageDistributionForCurrentOS` builds an installer (MSI, DMG or DEB).
+
+## Architecture
+
+```
+shared/                         Kotlin Multiplatform module: everything that is not glue
+  src/commonMain/kotlin/
+    domain/                     models, statistics, form validation, backup format (pure Kotlin)
+    data/                       GarageRepository (StateFlow + JSON file), sample data
+    ui/                         App, screens, gauge and chart (Canvas), theme, formats
+  src/commonMain/composeResources/  strings (en, es) and vector icons
+  src/androidMain/              file store, share sheet (FileProvider), file picker, clipboard
+  src/iosMain/                  MainViewController, Documents store, UIActivityViewController, UIPasteboard
+  src/desktopMain/              main window, file dialogs, clipboard, screenshot renderer
+  src/commonTest/               tests run on the JVM, Android and the iOS simulator
+androidApp/                     MainActivity, Application, Android Auto screens (+ Robolectric tests)
+iosApp/                         Xcode project hosting the shared UI
+```
+
+- **About 80 % of the code is common**, including 100 % of the phone and desktop UI. Platform code is limited to `actual fun rememberPlatformActions()` (share, pick a file, clipboard), a `TextStore` per platform and the entry points. Android Auto reuses the shared repository, statistics and formatting; only its templates are Android code.
+- **Single source of truth**: `GarageRepository` exposes a `StateFlow<Garage?>`. The phone UI and Android Auto observe the same instance, so a wash logged in the car shows up on the phone at once. Writes are serialized with a `Mutex` and go to a temporary file first.
+- **Pure domain**: statistics and validation are plain functions over immutable data classes; validation returns a `sealed interface Validated` with a `FormError` enum that the UI turns into localized text.
+- **Libraries**: Compose Multiplatform 1.13, Material 3, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime, AndroidX Lifecycle, Car App Library 1.7. No analytics, no network.
+
+## Tests and code style
+
+```bash
+./gradlew :shared:desktopTest :shared:testAndroidHostTest :androidApp:testDebugUnitTest   # JVM, Android, Android Auto
+./gradlew :shared:iosSimulatorArm64Test                                                    # on a Mac
+./gradlew ktlintCheck                                                                      # Kotlin coding conventions
+./gradlew :shared:screenshots                                                              # renders docs/screenshots without a window
+```
+
+The code follows the [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html) (`kotlin.code.style=official`), checked by ktlint with the `intellij_idea` style. Following the multiplatform recommendation, source folders omit the common `com.carcheck` package prefix.
+
+## Backup format
+
+```json
+{
+  "app": "car-check",
+  "version": 1,
+  "exportedAt": "2026-12-07T10:00:00Z",
+  "vehicle": { "plate": "1234KMP", "model": "Daewoo Lacetti", "currentKm": 187290 },
+  "refuels": [{ "date": "2026-12-04", "liters": 39.5, "pricePerLiter": 1.439, "odometerKm": 187290, "isFullTank": true }],
+  "washes": [{ "date": "2026-11-28", "type": "exterior", "place": "tunnel", "price": 8.5, "notes": null }]
+}
+```
+
+An import validates the whole file first and replaces the data only if every record is valid.
 
 ## License
 

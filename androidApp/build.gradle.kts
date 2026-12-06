@@ -3,30 +3,26 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// El plugin de Google Services solo se aplica si existe la configuración de Firebase.
-if (file("google-services.json").exists()) {
-    apply(plugin = libs.plugins.google.services.get().pluginId)
-}
-
 android {
-    namespace = "com.circulo.android"
+    namespace = "com.carcheck.android"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
-        applicationId = "com.circulo.app"
+        applicationId = "com.carcheck.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
-        buildConfigField("boolean", "USE_FIREBASE", file("google-services.json").exists().toString())
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Signed with the debug key so anyone can install the release APK built from this repo.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -35,9 +31,8 @@ android {
     }
     buildFeatures {
         compose = true
-        buildConfig = true
     }
-    // Robolectric necesita los recursos de Android en los tests de las pantallas del coche.
+    // Robolectric needs the Android resources in the tests of the car screens.
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
@@ -47,10 +42,6 @@ dependencies {
     implementation(projects.shared)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.car.app)
-    implementation(libs.androidx.glance.appwidget)
-    implementation(libs.androidx.work.runtime)
-    implementation(libs.compose.foundation)
-    implementation(libs.compose.material3)
 
     testImplementation(libs.androidx.car.app.testing)
     testImplementation(libs.androidx.test.core)

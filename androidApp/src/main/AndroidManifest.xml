@@ -1,23 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Solo lectura: Círculo muestra la agenda del móvil junto a sus contactos. -->
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- Solo al tocar "Compartir mi ubicación": una lectura, sin seguimiento. -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- Recordatorio de cumpleaños. -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.DIAL" />
-        </intent>
-    </queries>
-
     <application
-        android:allowBackup="false"
+        android:name=".CarCheckApplication"
+        android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
@@ -34,36 +20,24 @@
             </intent-filter>
         </activity>
 
-        <!-- Widget de un círculo: se elige al añadirlo. -->
-        <activity
-            android:name=".widget.CircleWidgetConfigActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:taskAffinity="">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
-
-        <receiver
-            android:name=".widget.CircleWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
+        <!-- Backup files handed to the share sheet (see PlatformActions.android.kt). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.backup"
+            android:exported="false"
+            android:grantUriPermissions="true">
             <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/circle_widget_info" />
-        </receiver>
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/backup_paths" />
+        </provider>
 
-        <!-- Android Auto: Círculos → persona → llamar. -->
+        <!-- Android Auto: the car's figures at a glance and a two-tap "I washed the car". -->
         <service
-            android:name=".car.CirculoCarAppService"
+            android:name=".car.CarCheckCarAppService"
             android:exported="true">
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
-                <category android:name="androidx.car.app.category.CALLING" />
+                <category android:name="androidx.car.app.category.IOT" />
             </intent-filter>
         </service>
 

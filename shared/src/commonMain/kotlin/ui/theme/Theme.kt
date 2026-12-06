@@ -1,102 +1,103 @@
-package com.circulo.ui.theme
+package com.carcheck.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Identidad "papel y tinta": fondos cálidos de papel, texto en tinta, un solo color de marca
- * (turquesa) y un acento coral para lo importante. Sin degradados, sin sombras, bordes finos.
+ * "Dashboard" look: racing green on warm paper, with an amber needle colour taken from
+ * fuel gauges. Flat surfaces with hairline borders, big tabular numbers.
  */
-object CirculoPalette {
-    val Paper = Color(0xFFF4EFE6)
-    val PaperDeep = Color(0xFFE9E1D3)
-    val Ink = Color(0xFF1C1B19)
-    val InkSoft = Color(0xFF5C574F)
-    val Teal = Color(0xFF0B7F8A)
-    val TealNight = Color(0xFF5FC4CC)
-    val Coral = Color(0xFFFF7A59)
-    val Night = Color(0xFF151513)
-    val NightRaised = Color(0xFF22211E)
-    val Chalk = Color(0xFFEDE7DC)
+@Immutable
+data class GaugeColors(val needle: Color, val track: Color, val good: Color, val warning: Color)
+
+val LocalGaugeColors = staticCompositionLocalOf {
+    GaugeColors(needle = Color(0xFFE09A1A), track = Color(0xFFE6E0D2), good = Color(0xFF1F5C3F), warning = Color(0xFFB5462D))
 }
 
-private val LightColors = lightColorScheme(
-    primary = CirculoPalette.Teal,
-    onPrimary = CirculoPalette.Paper,
-    secondary = CirculoPalette.Coral,
-    onSecondary = CirculoPalette.Ink,
-    background = CirculoPalette.Paper,
-    onBackground = CirculoPalette.Ink,
-    surface = CirculoPalette.Paper,
-    onSurface = CirculoPalette.Ink,
-    surfaceVariant = CirculoPalette.PaperDeep,
-    onSurfaceVariant = CirculoPalette.InkSoft,
-    outline = CirculoPalette.Ink,
-    outlineVariant = CirculoPalette.InkSoft.copy(alpha = 0.3f),
+private val Light = lightColorScheme(
+    primary = Color(0xFF1F5C3F),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFD5E8DB),
+    onPrimaryContainer = Color(0xFF0B2A1B),
+    secondary = Color(0xFFB87A0E),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFF7E3BC),
+    onSecondaryContainer = Color(0xFF3A2600),
+    background = Color(0xFFF5F2EA),
+    onBackground = Color(0xFF1B1F1C),
+    surface = Color(0xFFF5F2EA),
+    onSurface = Color(0xFF1B1F1C),
+    surfaceVariant = Color(0xFFEAE5D9),
+    onSurfaceVariant = Color(0xFF5B6259),
+    surfaceContainer = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainerHigh = Color(0xFFFBF9F4),
+    outline = Color(0xFFCFC8B8),
+    outlineVariant = Color(0xFFE3DDD0),
+    error = Color(0xFFB5462D),
 )
 
-private val DarkColors = darkColorScheme(
-    primary = CirculoPalette.TealNight,
-    onPrimary = CirculoPalette.Night,
-    secondary = CirculoPalette.Coral,
-    onSecondary = CirculoPalette.Night,
-    background = CirculoPalette.Night,
-    onBackground = CirculoPalette.Chalk,
-    surface = CirculoPalette.Night,
-    onSurface = CirculoPalette.Chalk,
-    surfaceVariant = CirculoPalette.NightRaised,
-    onSurfaceVariant = CirculoPalette.Chalk.copy(alpha = 0.7f),
-    outline = CirculoPalette.Chalk,
-    outlineVariant = CirculoPalette.Chalk.copy(alpha = 0.25f),
+private val Dark = darkColorScheme(
+    primary = Color(0xFF8ED3A9),
+    onPrimary = Color(0xFF0A2617),
+    primaryContainer = Color(0xFF1F4A33),
+    onPrimaryContainer = Color(0xFFCDEBD8),
+    secondary = Color(0xFFF2B84B),
+    onSecondary = Color(0xFF2E1E00),
+    secondaryContainer = Color(0xFF4A3608),
+    onSecondaryContainer = Color(0xFFFBE3B2),
+    background = Color(0xFF0F1411),
+    onBackground = Color(0xFFE4E8E3),
+    surface = Color(0xFF0F1411),
+    onSurface = Color(0xFFE4E8E3),
+    surfaceVariant = Color(0xFF1E2621),
+    onSurfaceVariant = Color(0xFFA4ADA5),
+    surfaceContainer = Color(0xFF171E1A),
+    surfaceContainerLow = Color(0xFF171E1A),
+    surfaceContainerHigh = Color(0xFF1C241F),
+    outline = Color(0xFF39433C),
+    outlineVariant = Color(0xFF2A322D),
+    error = Color(0xFFFF8A70),
 )
 
-// TODO: sustituir FontFamily.Serif por una tipografía OFL incluida en composeResources/font.
-private val Display = FontFamily.Serif
-private val Text = FontFamily.SansSerif
+private val DarkGauge =
+    GaugeColors(needle = Color(0xFFF2B84B), track = Color(0xFF2A322D), good = Color(0xFF8ED3A9), warning = Color(0xFFFF8A70))
 
-private val CirculoTypography = Typography(
-    displayLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Normal, fontSize = 44.sp, lineHeight = 48.sp),
-    headlineMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.Normal, fontSize = 28.sp, lineHeight = 32.sp),
-    titleLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontFamily = Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
-    bodyLarge = TextStyle(fontFamily = Text, fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontFamily = Text, fontSize = 14.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(
-        fontFamily = Text,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 1.2.sp,
-    ),
-)
+private val typography = Typography().run {
+    copy(
+        displaySmall = displaySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+        titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold),
+        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        labelMedium = labelMedium.copy(letterSpacing = 0.8.sp),
+    )
+}
 
-private val CirculoShapes = Shapes(
-    small = RoundedCornerShape(4.dp),
-    medium = RoundedCornerShape(6.dp),
-    large = RoundedCornerShape(10.dp),
+/** Figures that line up in columns, like on an instrument cluster. */
+val TabularNumbers = TextStyle(fontFeatureSettings = "tnum")
+
+private val shapes = Shapes(
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
 )
 
 @Composable
-fun CirculoTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalPaper provides if (darkTheme) DarkPaper else LightPaper) {
-        val colors = if (darkTheme) DarkColors else LightColors
-        MaterialTheme(colorScheme = colors, typography = CirculoTypography, shapes = CirculoShapes) {
-            // Sin Surface de por medio, el texto tomaría el negro por defecto también en modo oscuro.
-            CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
-        }
+fun CarCheckTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalGaugeColors provides if (dark) DarkGauge else LocalGaugeColors.current) {
+        MaterialTheme(colorScheme = if (dark) Dark else Light, typography = typography, shapes = shapes, content = content)
     }
 }

@@ -1,14 +1,14 @@
-package com.circulo
+package com.carcheck
 
 import androidx.compose.ui.window.ComposeUIViewController
-import com.circulo.data.Repositories
-import com.circulo.ui.App
+import com.carcheck.data.DocumentTextStore
+import com.carcheck.data.GarageRepository
+import com.carcheck.ui.App
+import kotlinx.coroutines.MainScope
 import platform.UIKit.UIViewController
 
-/**
- * Punto de entrada que usa `iosApp/ContentView.swift`.
- *
- * @param useFirebase `true` si la app tiene `GoogleService-Info.plist` y ha llamado a `FirebaseApp.configure()`.
- */
+private val repository by lazy { GarageRepository(DocumentTextStore(), MainScope()) }
+
+/** Entry point used by `iosApp/iosApp/ContentView.swift`: the whole UI comes from shared code. */
 @Suppress("FunctionName", "unused")
-fun MainViewController(useFirebase: Boolean): UIViewController = ComposeUIViewController { App(Repositories.get(useFirebase)) }
+fun MainViewController(): UIViewController = ComposeUIViewController { App(repository) }
