@@ -1,6 +1,0 @@
-<resources>
-    <style name="Theme.Circulo" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-    </style>
-</resources>
