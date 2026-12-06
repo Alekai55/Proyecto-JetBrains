@@ -6,6 +6,34 @@ Built with **Kotlin Multiplatform** and **Compose Multiplatform** for Android, i
 
 ![Contacts, circles dial, my card and news](docs/screenshots/resumen.png)
 
+## Look and feel
+
+Each tab is drawn as a real paper object, all with Compose `Canvas`, `drawBehind` and `Path` (no bitmaps), so it scales to any screen and has a matching dark mode. Backgrounds stay low-contrast, so text always sits on an almost plain surface.
+
+| Tab | Inspired by |
+|---|---|
+| **News** | A cork board: each update is a note pinned or taped to it. |
+| **Contacts** | A ruled address book with a red margin, the letter of each section in the margin and an A-Z index of tabs. |
+| **Circles** | A rotary phone dial (default), small address booklets, or a list on the same ruled page as Contacts. Shared circles have an orbit; private ones a dashed ring and a padlock. |
+| **Me** | A Rolodex-style contact card with your phone, email, birthday and a hidden friend code. |
+| **Settings** | Dotted notebook paper, same layout as always. |
+
+<p>
+  <img src="docs/screenshots/circulos_tarjetas.png" alt="Circles as address booklets" width="200">
+  <img src="docs/screenshots/circulos_lista.png" alt="Circles as a list" width="200">
+  <img src="docs/screenshots/contactos_oscuro.png" alt="Contacts in dark mode" width="200">
+  <img src="docs/screenshots/yo_oscuro.png" alt="My card in dark mode" width="200">
+</p>
+
+**Share your location.** From a contact or a shared circle, *Location* gets your current position once (Android `LocationManager`, iOS `CLLocationManager`, behind one `expect`/`actual` function) and sends it as a maps link through the share sheet: "Estoy aquí: https://maps.google.com/?q=…". Círculo never stores it. You can also send your saved home or work address. Live location is shown as *coming soon*.
+
+<p>
+  <img src="docs/screenshots/ubicacion.png" alt="Share location dialog" width="200">
+  <img src="docs/screenshots/ficha_contacto.png" alt="A contact's card" width="200">
+  <img src="docs/screenshots/circulo_compartido.png" alt="A shared circle" width="200">
+  <img src="docs/screenshots/novedades_oscuro.png" alt="News board in dark mode" width="200">
+</p>
+
 ## Beyond the app (Android)
 
 Círculo is meant to replace the contacts app, so the people you call most are also reachable without opening it.
@@ -72,7 +100,7 @@ About **88 %** of the Kotlin code lives in common source sets (`core/commonMain`
 
 ## Demo mode
 
-Without `google-services.json` / `GoogleService-Info.plist` the app starts in demo mode with sample people and circles, so every screen can be tried without a Firebase project.
+Without `google-services.json` / `GoogleService-Info.plist` the app starts in demo mode, so every screen can be tried without a Firebase project. Tap **Entrar en la demo** on the sign-in screen. The demo has eight sample contacts plus a few phone address-book entries, a pending contact request, two private circles (*Familia* and *Trabajo*), a shared circle (*Los 4*) and a circle invitation, with dates relative to today so birthdays and news always look current. Everything you do (accept a request, create or join a circle, edit your card) works in memory.
 
 ## License
 
