@@ -1,7 +1,9 @@
 package com.circulo.ui.feed
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.circulo.domain.FeedEvent
 import com.circulo.domain.UserProfile
@@ -35,9 +38,11 @@ import com.circulo.ui.components.InkButton
 import com.circulo.ui.components.InkChoice
 import com.circulo.ui.components.InkGlyph
 import com.circulo.ui.components.InkIcon
-import com.circulo.ui.components.InkListRow
-import com.circulo.ui.components.Rule
 import com.circulo.ui.components.ScreenHeader
+import com.circulo.ui.theme.LocalPaper
+import com.circulo.ui.theme.NoteHolder
+import com.circulo.ui.theme.PinnedNote
+import com.circulo.ui.theme.corkBoard
 import com.circulo.ui.util.Birthdays
 import com.circulo.ui.util.Dates
 import kotlin.time.Clock
@@ -49,8 +54,8 @@ private const val HOUR_MS = 60 * MINUTE_MS
 private const val DAY_MS = 24 * HOUR_MS
 
 /**
- * Novedades: lo que ha cambiado en las tarjetas de tu gente, los cumpleaños de hoy y "Mi día"
- * de tus contactos, en vista Diario o Resumen semanal.
+ * Novedades como un tablón de anuncios: cada cambio, cumpleaños o "Mi día" de tu gente es una
+ * nota de papel colgada en el corcho. Vista Cambios, Diario o Resumen semanal.
  */
 @Composable
 fun FeedScreen(viewModel: AppViewModel, onOpenContact: (String) -> Unit, onShareMyDay: () -> Unit) {
@@ -64,29 +69,30 @@ fun FeedScreen(viewModel: AppViewModel, onOpenContact: (String) -> Unit, onShare
     val birthdaysToday = contacts.filter { contact ->
         Dates.parse(contact.birthday)?.let { Birthdays.daysUntil(it, today) == 0 } == true
     }
+    val tones = LocalPaper.current
 
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(eyebrow = "Novedades", title = "Lo que ha cambiado en tu gente")
+    Column(Modifier.fillMaxSize().corkBoard()) {
+        ScreenHeader(eyebrow = "Novedades", title = "El tablón de tu gente")
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             InkChoice(
                 options = listOf("Cambios" to FeedPage.CHANGES, "Diario" to FeedPage.DAILY, "Semana" to FeedPage.WEEKLY),
                 selected = page,
                 onSelect = { page = it },
+                modifier = Modifier.background(tones.note, MaterialTheme.shapes.small),
             )
-            birthdaysToday.forEach { contact ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, MaterialTheme.colorScheme.secondary, MaterialTheme.shapes.medium)
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    InkGlyph(InkIcon.CAKE, null, tint = MaterialTheme.colorScheme.secondary)
-                    Spacer(Modifier.width(12.dp))
-                    Text("Hoy es el cumpleaños de ${contact.displayName}", style = MaterialTheme.typography.titleMedium)
+            birthdaysToday.forEachIndexed { index, contact ->
+                PinnedNote(index, Modifier.fillMaxWidth(), color = tones.noteYellow, holder = NoteHolder.TAPE) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpenContact(contact.uid) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        InkGlyph(InkIcon.CAKE, null, tint = MaterialTheme.colorScheme.secondary)
+                        Spacer(Modifier.width(12.dp))
+                        Text("Hoy es el cumpleaños de ${contact.displayName}", style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
             when (page) {
@@ -99,85 +105,150 @@ fun FeedScreen(viewModel: AppViewModel, onOpenContact: (String) -> Unit, onShare
     }
 }
 
+/** Las notas se cuelgan alternando un poco a izquierda y derecha, como en un tablón de verdad. */
 @Composable
-private fun Changes(events: List<FeedEvent>, byUid: Map<String, UserProfile>, onOpenContact: (String) -> Unit) {
-    if (events.isEmpty()) {
-        EmptyState("Todo tranquilo", "Cuando alguien de tu gente cambie algo de su tarjeta, lo verás aquí.")
-        return
-    }
-    val now = Clock.System.now().toEpochMilliseconds()
-    Column {
-        events.forEach { event ->
-            val person = byUid[event.ownerUid]
-            val name = person?.displayName ?: event.ownerName
-            val text = when (event.kind) {
-                FeedEvent.Kind.CHANGE -> event.text
-                FeedEvent.Kind.MEDIA -> event.media?.let { "${it.type.verb} ${it.title}" } ?: event.text
-            }
-            InkListRow(
-                title = name,
-                subtitle = "$text · ${relativeTime(now - event.at)}",
-                leading = { if (person != null) Avatar(person, 44.dp) else Avatar("", name, 44.dp) },
-                onClick = if (person != null) {
-                    { onOpenContact(event.ownerUid) }
-                } else {
-                    null
-                },
-            )
-        }
+private fun BoardRow(index: Int, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (index % 2 == 0) Alignment.CenterStart else Alignment.CenterEnd) {
+        Box(Modifier.fillMaxWidth(0.94f)) { content() }
     }
 }
 
 @Composable
-private fun Daily(entries: List<DailyEntry>, onOpenContact: (String) -> Unit, onShareMyDay: () -> Unit) {
-    InkButton("Comparte tu día", onClick = onShareMyDay, icon = InkIcon.STAR, modifier = Modifier.fillMaxWidth())
-    if (entries.isEmpty()) {
-        EmptyState("Nadie ha compartido su día", "Lo que tus contactos vean, lean o jueguen aparecerá aquí durante 7 días.")
+private fun EmptyNote(title: String, text: String) {
+    PinnedNote(0, Modifier.fillMaxWidth()) { EmptyState(title, text) }
+}
+
+@Composable
+private fun Changes(events: List<FeedEvent>, byUid: Map<String, UserProfile>, onOpenContact: (String) -> Unit) {
+    if (events.isEmpty()) {
+        EmptyNote("Todo tranquilo", "Cuando alguien de tu gente cambie algo de su tarjeta, lo verás aquí.")
         return
     }
-    val today = Dates.today()
-    entries.groupBy { it.day }.forEach { (day, items) ->
-        Eyebrow(Dates.parse(day)?.let { Dates.dayLabel(it, today) } ?: day)
-        Column {
-            items.forEach { entry ->
-                InkListRow(
-                    title = "${entry.person.displayName} ${entry.item.type.verb} ${entry.item.title}",
-                    subtitle = listOfNotNull(
-                        entry.item.rating.takeIf { it > 0 }?.let { "★".repeat(it) },
-                        entry.item.description.takeIf { it.isNotBlank() },
-                    ).joinToString(" · "),
-                    leading = { Avatar(entry.person, 40.dp) },
-                    onClick = { onOpenContact(entry.person.uid) },
+    val now = Clock.System.now().toEpochMilliseconds()
+    val tones = LocalPaper.current
+    events.forEachIndexed { index, event ->
+        val person = byUid[event.ownerUid]
+        val name = person?.displayName ?: event.ownerName
+        val isMedia = event.kind == FeedEvent.Kind.MEDIA
+        val text = when (event.kind) {
+            FeedEvent.Kind.CHANGE -> event.text
+            FeedEvent.Kind.MEDIA -> event.media?.let { "${it.type.verb} ${it.title}" } ?: event.text
+        }
+        BoardRow(index) {
+            PinnedNote(index, Modifier.fillMaxWidth(), color = if (isMedia) tones.noteMint else tones.note) {
+                NoteBody(
+                    title = name,
+                    text = text,
+                    footer = relativeTime(now - event.at),
+                    avatar = { if (person != null) Avatar(person, 40.dp) else Avatar("", name, 40.dp) },
+                    onClick = person?.let { { onOpenContact(event.ownerUid) } },
                 )
             }
         }
-        Rule()
+    }
+}
+
+/** Contenido de una nota: avatar, quién, qué y cuándo. */
+@Composable
+private fun NoteBody(title: String, text: String, footer: String, avatar: @Composable () -> Unit, onClick: (() -> Unit)?) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+        verticalAlignment = Alignment.Top,
+    ) {
+        avatar()
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (text.isNotBlank()) Text(text, style = MaterialTheme.typography.bodyLarge)
+            if (footer.isNotBlank()) {
+                Text(
+                    footer,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Rótulo de papel para separar los días en el tablón. */
+@Composable
+private fun DayLabel(text: String) {
+    Box(
+        Modifier
+            .background(LocalPaper.current.noteYellow, MaterialTheme.shapes.small)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+    ) { Eyebrow(text, color = MaterialTheme.colorScheme.onBackground) }
+}
+
+@Composable
+private fun ShareDayButton(onShareMyDay: () -> Unit) {
+    InkButton("Comparte tu día", onClick = onShareMyDay, icon = InkIcon.STAR, modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun Daily(entries: List<DailyEntry>, onOpenContact: (String) -> Unit, onShareMyDay: () -> Unit) {
+    ShareDayButton(onShareMyDay)
+    if (entries.isEmpty()) {
+        EmptyNote("Nadie ha compartido su día", "Lo que tus contactos vean, lean o jueguen aparecerá aquí durante 7 días.")
+        return
+    }
+    val today = Dates.today()
+    val tones = LocalPaper.current
+    var index = 0
+    entries.groupBy { it.day }.forEach { (day, items) ->
+        DayLabel(Dates.parse(day)?.let { Dates.dayLabel(it, today) } ?: day)
+        items.forEach { entry ->
+            val slot = index++
+            BoardRow(slot) {
+                PinnedNote(slot, Modifier.fillMaxWidth(), color = tones.noteMint) {
+                    NoteBody(
+                        title = entry.person.displayName,
+                        text = "${entry.item.type.verb} ${entry.item.title}",
+                        footer = listOfNotNull(
+                            entry.item.rating.takeIf { it > 0 }?.let { "★".repeat(it) },
+                            entry.item.description.takeIf { it.isNotBlank() },
+                        ).joinToString(" · "),
+                        avatar = { Avatar(entry.person, 40.dp) },
+                        onClick = { onOpenContact(entry.person.uid) },
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun Weekly(trends: List<MediaTrend>, onShareMyDay: () -> Unit) {
-    InkButton("Comparte tu día", onClick = onShareMyDay, icon = InkIcon.STAR, modifier = Modifier.fillMaxWidth())
+    ShareDayButton(onShareMyDay)
     if (trends.isEmpty()) {
-        EmptyState("Semana en blanco", "Aquí verás lo que más se ha visto, leído o jugado entre tus contactos.")
+        EmptyNote("Semana en blanco", "Aquí verás lo que más se ha visto, leído o jugado entre tus contactos.")
         return
     }
+    val tones = LocalPaper.current
     trends.forEachIndexed { index, trend ->
-        Row(verticalAlignment = Alignment.Top) {
-            Text(
-                "${index + 1}",
-                style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.width(56.dp),
-            )
-            Column(Modifier.weight(1f)) {
-                Eyebrow(trend.type.label)
-                Text(trend.title, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    peopleSentence(trend),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        BoardRow(index) {
+            PinnedNote(index, Modifier.fillMaxWidth(), color = if (index == 0) tones.noteYellow else tones.note) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(
+                        "${index + 1}",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.width(52.dp),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Eyebrow(trend.type.label)
+                        Text(trend.title, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            peopleSentence(trend),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
     }
