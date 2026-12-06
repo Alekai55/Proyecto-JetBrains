@@ -1,13 +1,17 @@
 package com.circulo.ui.contacts
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,14 +22,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.circulo.ui.theme.indexTabs
 import com.circulo.ui.util.IndexLetters
+
+/** Pestañas de agenda: redondeadas solo por el lado que asoma. */
+private val TabShape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp)
 
 /**
  * Índice A-Z lateral (con Ñ y #): tocar o arrastrar salta a la letra y resalta por dónde vas.
@@ -63,8 +73,10 @@ fun AlphabetIndex(
     Box(modifier.fillMaxHeight().onSizeChanged { availableHeight = it.height }, contentAlignment = Alignment.Center) {
         Column(
             Modifier
-                .width(22.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)
+                .width(26.dp)
+                .clip(TabShape)
+                .indexTabs()
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, TabShape)
                 .padding(vertical = 6.dp)
                 .onSizeChanged { columnHeight = it.height.coerceAtLeast(1) }
                 .pointerInput(Unit) { detectTapGestures { pick(it.y) } }
@@ -88,16 +100,21 @@ fun AlphabetIndex(
         ) {
             IndexLetters.forEach { letter ->
                 val isCurrent = letter == current
+                // La letra por la que vas sobresale como la pestaña troquelada de una agenda.
                 Text(
                     text = letter,
                     fontSize = fontSize,
                     lineHeight = lineHeight,
+                    textAlign = TextAlign.Center,
                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                     color = when {
-                        isCurrent -> MaterialTheme.colorScheme.secondary
+                        isCurrent -> MaterialTheme.colorScheme.onSecondary
                         letter in available -> MaterialTheme.colorScheme.onBackground
-                        else -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.25f)
+                        else -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.3f)
                     },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (isCurrent) Modifier.background(MaterialTheme.colorScheme.secondary, CircleShape) else Modifier),
                 )
             }
         }

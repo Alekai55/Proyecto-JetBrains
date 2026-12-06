@@ -45,6 +45,8 @@ import com.circulo.ui.components.InkSection
 import com.circulo.ui.components.Rule
 import com.circulo.ui.components.ScreenHeader
 import com.circulo.ui.components.rememberShareText
+import com.circulo.ui.theme.NotebookMargin
+import com.circulo.ui.theme.notebookRow
 import com.circulo.ui.util.initialsOf
 import com.circulo.ui.util.phoneUri
 
@@ -71,10 +73,10 @@ internal fun AgendaRow(contact: DeviceContact, onOpen: () -> Unit, modifier: Mod
     Row(
         modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .notebookRow()
             .clickable(onClick = onOpen)
             .defaultMinSize(minHeight = 64.dp)
-            .padding(start = 20.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = NotebookMargin + 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AgendaMonogram(contact.name, 44.dp)

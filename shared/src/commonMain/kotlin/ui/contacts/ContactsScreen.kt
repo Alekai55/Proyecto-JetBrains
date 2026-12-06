@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.circulo.data.DeviceContact
@@ -59,6 +60,10 @@ import com.circulo.ui.components.InkIconButton
 import com.circulo.ui.components.InkSection
 import com.circulo.ui.components.InkTextField
 import com.circulo.ui.components.ScreenHeader
+import com.circulo.ui.theme.NotebookMargin
+import com.circulo.ui.theme.notebookRow
+import com.circulo.ui.theme.paperGrain
+import com.circulo.ui.theme.ruledPage
 import com.circulo.ui.util.Birthdays
 import com.circulo.ui.util.Dates
 import com.circulo.ui.util.IndexLetters
@@ -70,6 +75,23 @@ import kotlinx.coroutines.launch
 /** Hueco a la derecha de cada fila para que el índice A-Z no tape nada. */
 private val IndexGap = 34.dp
 private const val UPCOMING_BIRTHDAY_DAYS = 14
+
+/** El texto de la libreta empieza justo después del margen rojo. */
+private val PageStart = NotebookMargin + 12.dp
+
+/** Cabecera de letra: la inicial escrita en el margen de la libreta, como en una agenda de papel. */
+@Composable
+private fun LetterHeader(letter: String) {
+    Box(Modifier.fillMaxWidth().padding(end = IndexGap).notebookRow().defaultMinSize(minHeight = 32.dp)) {
+        Text(
+            text = letter,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.secondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(NotebookMargin).align(Alignment.CenterStart),
+        )
+    }
+}
 
 /**
  * Agenda: buscador, próximos cumpleaños, lista por letras con índice lateral A-Z (con Ñ y #),
@@ -153,7 +175,7 @@ fun ContactsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().paperGrain()) {
         ScreenHeader(
             eyebrow = if (selecting) "Seleccionar" else "Contactos",
             title = when {
@@ -175,11 +197,15 @@ fun ContactsScreen(
                 InkIconButton(InkIcon.PERSON_ADD, "Agregar contacto", onClick = onAdd)
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().ruledPage(firstLine = 0.dp)) {
             LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
                 item(key = "search") {
                     Row(
-                        Modifier.fillMaxWidth().padding(start = 20.dp, end = IndexGap + 4.dp, bottom = 8.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(end = IndexGap)
+                            .notebookRow(ruled = false)
+                            .padding(start = PageStart, end = 4.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         InkTextField(query, { query = it }, "Buscar", leading = InkIcon.SEARCH, modifier = Modifier.weight(1f))
@@ -191,7 +217,11 @@ fun ContactsScreen(
                             text = if (requests.size == 1) "1 solicitud pendiente" else "${requests.size} solicitudes pendientes",
                             onClick = onAdd,
                             color = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = IndexGap + 4.dp, bottom = 8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = IndexGap)
+                                .notebookRow(ruled = false)
+                                .padding(start = PageStart, end = 4.dp, bottom = 8.dp),
                         )
                     }
                 }
@@ -201,13 +231,22 @@ fun ContactsScreen(
                             showingSamples = agenda.isNotEmpty(),
                             onConnect = onConnectAgenda,
                             onHide = { viewModel.updateSettings { it.copy(showDeviceContacts = false) } },
-                            modifier = Modifier.padding(start = 20.dp, end = IndexGap + 4.dp, bottom = 8.dp),
+                            modifier = Modifier
+                                .padding(end = IndexGap)
+                                .notebookRow(ruled = false)
+                                .padding(start = PageStart, end = 4.dp, bottom = 8.dp),
                         )
                     }
                 }
                 if (showBirthdays) {
                     item(key = "birthdays") {
-                        InkSection("Próximos cumpleaños", Modifier.padding(start = 20.dp, end = IndexGap + 4.dp, bottom = 8.dp)) {
+                        InkSection(
+                            "Próximos cumpleaños",
+                            Modifier
+                                .padding(end = IndexGap)
+                                .notebookRow(ruled = false)
+                                .padding(start = PageStart, end = 4.dp, bottom = 8.dp),
+                        ) {
                             upcoming.forEach { (contact, days) ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     InkGlyph(InkIcon.CAKE, null, size = 18.dp, tint = MaterialTheme.colorScheme.secondary)
@@ -232,17 +271,7 @@ fun ContactsScreen(
                     }
                 }
                 sections.forEach { (letter, list) ->
-                    stickyHeader(key = "h$letter") {
-                        Text(
-                            text = letter,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.background)
-                                .padding(start = 20.dp, top = 6.dp, bottom = 2.dp),
-                        )
-                    }
+                    stickyHeader(key = "h$letter") { LetterHeader(letter) }
                     items(list, key = { it.key }) { entry ->
                         if (entry is ListEntry.Agenda) {
                             AgendaRow(entry.contact, onOpen = {
@@ -290,7 +319,7 @@ fun ContactsScreen(
                             ?: headerIndex.keys.last()
                         scope.launch { listState.scrollToItem(headerIndex.getValue(target)) }
                     },
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp, top = 8.dp, bottom = 8.dp),
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(top = 8.dp, bottom = 8.dp),
                 )
             }
 
@@ -416,10 +445,10 @@ private fun ContactRow(
     Row(
         modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .notebookRow()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .defaultMinSize(minHeight = 64.dp)
-            .padding(start = 20.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = PageStart, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(contact, 44.dp)
