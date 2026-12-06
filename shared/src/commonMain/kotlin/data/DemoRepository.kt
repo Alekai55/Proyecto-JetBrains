@@ -27,6 +27,8 @@ import kotlin.time.ExperimentalTime
  */
 @OptIn(ExperimentalTime::class)
 class DemoRepository : CirculoRepository {
+    override val isDemo: Boolean = true
+
     private val uid = MutableStateFlow<String?>(null)
     private val me = MutableStateFlow(DemoData.me)
     private val people = MutableStateFlow(DemoData.contacts)

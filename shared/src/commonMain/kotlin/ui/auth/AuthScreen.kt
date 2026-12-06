@@ -39,6 +39,8 @@ import com.circulo.ui.components.Rule
 import com.circulo.ui.theme.CirculoPalette
 
 private const val MIN_PASSWORD_LENGTH = 8
+private const val DEMO_EMAIL = "demo@circulo.app"
+private const val DEMO_PASSWORD = "demo"
 
 /** Acceso con correo. Google, Apple y Microsoft se muestran como "Próximamente". */
 @Composable
@@ -74,6 +76,21 @@ fun AuthScreen(viewModel: AppViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
+        if (viewModel.isDemo) {
+            InkButton(
+                text = "Entrar en la demo",
+                icon = InkIcon.STAR,
+                enabled = !busy,
+                color = MaterialTheme.colorScheme.secondary,
+                onClick = { viewModel.signIn(DEMO_EMAIL, DEMO_PASSWORD) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                "Versión de demostración, con contactos y círculos de ejemplo. También puedes escribir cualquier correo y contraseña.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         InkChoice(
             options = listOf("Entrar" to false, "Crear cuenta" to true),
             selected = register,
@@ -116,12 +133,6 @@ fun AuthScreen(viewModel: AppViewModel) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Spacer(Modifier.width(1.dp))
-        Text(
-            "Versión de demostración: escribe cualquier correo y contraseña.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 
     soon?.let { provider ->

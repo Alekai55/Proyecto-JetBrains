@@ -74,6 +74,9 @@ class AppViewModel(
 
     val settings: StateFlow<AppSettings> = settingsStore.appSettings
 
+    /** Sin Firebase: se puede entrar a la demo sin escribir nada. */
+    val isDemo: Boolean = repository.isDemo
+
     val currentUid: StateFlow<String?> = repository.currentUid.state(null)
 
     // El perfil guardado en el dispositivo sale primero: la app se enseña sin esperar a Firestore.

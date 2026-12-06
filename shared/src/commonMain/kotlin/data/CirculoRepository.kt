@@ -18,6 +18,9 @@ import kotlinx.coroutines.flow.Flow
  * y `FirebaseRepository` (Firestore y Auth mediante GitLive).
  */
 interface CirculoRepository {
+    /** Datos de ejemplo en memoria: la pantalla de acceso ofrece entrar sin cuenta. */
+    val isDemo: Boolean get() = false
+
     /** Uid del usuario con sesión iniciada, o `null`. */
     val currentUid: Flow<String?>
 
