@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Car Check</string>
+    <string name="car_consumption">Consumo medio</string>
+    <string name="car_last_tank">último %1$s</string>
+    <string name="car_this_month">Combustible este mes</string>
+    <string name="car_month_text">%1$s · media %2$s</string>
+    <string name="car_last_refuel">Último repostaje</string>
+    <string name="car_last_wash">Último lavado</string>
+    <string name="car_no_data">Sin datos todavía</string>
+    <string name="car_today">Hoy</string>
+    <string name="car_yesterday">Ayer</string>
+    <string name="car_refuels">Últimos repostajes</string>
+    <string name="car_no_refuels">Sin repostajes. Apúntalos en el móvil.</string>
+    <string name="car_log_wash">He lavado el coche</string>
+    <string name="car_wash_exterior">Exterior</string>
+    <string name="car_wash_interior">Interior</string>
+    <string name="car_wash_full">Completo</string>
+    <string name="car_place_tunnel">Túnel</string>
+    <string name="car_place_self_service">Boxes</string>
+    <string name="car_place_hand">A mano</string>
+    <string name="car_wash_saved">Lavado guardado</string>
+    <plurals name="car_days_ago">
+        <item quantity="one">Hace %1$d día</item>
+        <item quantity="other">Hace %1$d días</item>
+    </plurals>
+</resources>

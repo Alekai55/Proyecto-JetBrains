@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    
+
+    <!-- Car seen from the front; black shapes are cut out so the background shows through -->
+    <mask id="car-cut">
+      <rect width="512" height="512" fill="#FFFFFF"/>
+      <!-- windshield -->
+      <path d="M176 222 H284 Q292 222 295 230 L311 270 H149 L165 230 Q168 222 176 222 Z" fill="#000000"/>
+      <!-- headlights -->
+      <path d="M118 300 H176 L168 322 H124 Q116 322 116 314 V306 Q116 300 118 300 Z" fill="#000000"/>
+      <path d="M342 300 H284 L292 322 H336 Q344 322 344 314 V306 Q344 300 342 300 Z" fill="#000000"/>
+      <!-- grille -->
+      <rect x="194" y="304" width="72" height="16" rx="8" fill="#000000"/>
+      <!-- bumper / plate -->
+      <rect x="196" y="340" width="68" height="16" rx="5" fill="#000000"/>
+    </mask>
+  </defs>
+
+  <rect width="512" height="512" fill="#1F5C3F"/>
+
+  <!-- Car -->
+  <g fill="#FFFFFF" mask="url(#car-cut)">
+    <!-- roof + pillars -->
+    <path d="M170 204 H290 Q306 204 313 219 L336 276 H124 L147 219 Q154 204 170 204 Z"/>
+    <!-- body -->
+    <rect x="98" y="270" width="264" height="106" rx="30"/>
+    <!-- mirrors -->
+    <rect x="82" y="262" width="30" height="18" rx="7"/>
+    <rect x="348" y="262" width="30" height="18" rx="7"/>
+    <!-- wheels -->
+    <rect x="112" y="356" width="46" height="46" rx="12"/>
+    <rect x="302" y="356" width="46" height="46" rx="12"/>
+  </g>
+
+  <!-- Fuel nozzle with hose, filling the car -->
+  <g fill="#FFFFFF">
+    <!-- hose, coming from the pump off-canvas -->
+    <path d="M540 40 C 480 44, 500 118, 444 128" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round"/>
+    <g transform="translate(396 164) rotate(-38)">
+      <!-- body -->
+      <rect x="-12" y="-21" width="76" height="42" rx="14"/>
+      <!-- handle -->
+      <rect x="22" y="10" width="30" height="58" rx="11"/>
+      <!-- trigger guard -->
+      <path d="M-4 18 Q-6 58 22 60" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+      <!-- spout, slightly bent down -->
+      <path d="M-6 -8 H-44 Q-58 -8 -62 4 L-66 16 Q-68 22 -62 23 Q-57 24 -55 18 L-52 10 Q-50 6 -45 6 H-6 Z"/>
+    </g>
+    <!-- fuel drop -->
+    <path fill="#F2B84B" d="M344 206 C 344 206, 332 222, 332 229 A 12 12 0 0 0 356 229 C 356 222, 344 206, 344 206 Z"/>
+  </g>
+</svg>

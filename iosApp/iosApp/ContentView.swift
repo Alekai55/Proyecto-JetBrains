@@ -1,11 +1,11 @@
 import UIKit
 import SwiftUI
 import Shared
-import FirebaseCore
 
+/// Hosts the shared Compose Multiplatform UI. Everything on screen comes from `shared/`.
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController(useFirebase: FirebaseApp.app() != nil)
+        MainViewControllerKt.MainViewController()
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}

@@ -46,11 +46,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Círculo usa tu ubicación solo cuando tocas «Compartir mi ubicación», para crear un enlace de mapas que envías tú. No la guarda ni la sigue.</string>
-	<key>NSContactsUsageDescription</key>
-	<string>Círculo muestra tu agenda junto a tu gente de Círculo para que tengas todos tus contactos en un solo sitio. No la sube a ningún servidor.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Para elegir tu foto de perfil o la de un círculo.</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
+	</array>
 </dict>
 </plist>

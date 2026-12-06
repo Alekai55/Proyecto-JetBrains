@@ -1,6 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Círculo</string>
-    <string name="widget_name">Un círculo</string>
-    <string name="widget_description">La gente de uno de tus círculos, a un toque de llamarla.</string>
+    <string name="app_name">Car Check</string>
+    <string name="car_consumption">Average consumption</string>
+    <string name="car_last_tank">last %1$s</string>
+    <string name="car_this_month">Fuel this month</string>
+    <string name="car_month_text">%1$s · average %2$s</string>
+    <string name="car_last_refuel">Last refuel</string>
+    <string name="car_last_wash">Last wash</string>
+    <string name="car_no_data">No data yet</string>
+    <string name="car_today">Today</string>
+    <string name="car_yesterday">Yesterday</string>
+    <string name="car_refuels">Latest refuels</string>
+    <string name="car_no_refuels">No refuels yet. Log them on the phone.</string>
+    <string name="car_log_wash">I washed the car</string>
+    <string name="car_wash_exterior">Exterior</string>
+    <string name="car_wash_interior">Interior</string>
+    <string name="car_wash_full">Full</string>
+    <string name="car_place_tunnel">Tunnel</string>
+    <string name="car_place_self_service">Self-service</string>
+    <string name="car_place_hand">By hand</string>
+    <string name="car_wash_saved">Wash saved</string>
+    <plurals name="car_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
 </resources>

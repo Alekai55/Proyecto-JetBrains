@@ -1,4 +1,4 @@
-name: Android
+name: Android and desktop
 
 on:
   workflow_dispatch:
@@ -21,5 +21,10 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
-      - name: Tests, APK y ktlint
-        run: ./gradlew :core:testAndroidHostTest :shared:testAndroidHostTest :androidApp:assembleDebug ktlintCheck --no-daemon
+      - name: Tests (shared on JVM and Android, Android Auto screens), APK and ktlint
+        run: ./gradlew :shared:desktopTest :shared:testAndroidHostTest :androidApp:testDebugUnitTest :androidApp:assembleDebug ktlintCheck --no-daemon
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: car-check-android-debug
+          path: androidApp/build/outputs/apk/debug/*.apk

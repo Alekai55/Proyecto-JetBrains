@@ -1,4 +1,4 @@
-rootProject.name = "Circulo"
+rootProject.name = "CarCheck"
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
@@ -18,6 +18,5 @@ dependencyResolutionManagement {
     }
 }
 
-include(":core")
 include(":shared")
 include(":androidApp")
