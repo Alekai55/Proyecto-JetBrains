@@ -1,6 +1,5 @@
 package com.circulo.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +49,7 @@ import com.circulo.ui.profile.MeScreen
 import com.circulo.ui.profile.PreviewAsScreen
 import com.circulo.ui.settings.SettingsScreen
 import com.circulo.ui.theme.CirculoTheme
+import com.circulo.ui.theme.paperGrain
 
 /**
  * Raíz común de la interfaz en Android e iOS.
@@ -70,7 +70,7 @@ fun App(repository: CirculoRepository? = null) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .paperGrain()
                 .safeDrawingPadding(),
         ) {
             val auth by viewModel.authState.collectAsState()

@@ -2,12 +2,14 @@ package com.circulo.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -90,10 +92,11 @@ private val CirculoShapes = Shapes(
 
 @Composable
 fun CirculoTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = CirculoTypography,
-        shapes = CirculoShapes,
-        content = content,
-    )
+    CompositionLocalProvider(LocalPaper provides if (darkTheme) DarkPaper else LightPaper) {
+        val colors = if (darkTheme) DarkColors else LightColors
+        MaterialTheme(colorScheme = colors, typography = CirculoTypography, shapes = CirculoShapes) {
+            // Sin Surface de por medio, el texto tomaría el negro por defecto también en modo oscuro.
+            CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+        }
+    }
 }
