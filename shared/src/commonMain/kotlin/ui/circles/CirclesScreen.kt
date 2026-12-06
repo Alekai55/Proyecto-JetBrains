@@ -214,7 +214,7 @@ private fun CircleBooklet(entry: CircleEntry, modifier: Modifier = Modifier, onC
     val shape = RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 10.dp, bottomEnd = 10.dp)
     Box(
         modifier
-            .aspectRatio(0.74f)
+            .aspectRatio(0.82f)
             .drawBehind {
                 // Sombra plana y las hojas que asoman por el canto.
                 val r = CornerRadius(10.dp.toPx())

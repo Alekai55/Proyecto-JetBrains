@@ -31,6 +31,7 @@ import com.circulo.ui.components.InkSection
 import com.circulo.ui.components.InkTextField
 import com.circulo.ui.components.ScreenHeader
 import com.circulo.ui.components.rememberCopyText
+import com.circulo.ui.components.rememberShareText
 
 private const val SHARE_CODE_LENGTH = 6
 
@@ -40,6 +41,7 @@ fun AddContactScreen(viewModel: AppViewModel, onBack: () -> Unit) {
     val me by viewModel.myProfile.collectAsState()
     val requests by viewModel.requests.collectAsState()
     val copyText = rememberCopyText()
+    val shareText = rememberShareText()
     var code by rememberSaveable { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize()) {
@@ -78,6 +80,12 @@ fun AddContactScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                     "Quien lo tenga puede pedirte que seáis contactos. Tú decides si aceptas.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                InkButton(
+                    text = "Enviar mi código",
+                    icon = InkIcon.SHARE,
+                    onClick = { shareText("Agrégame en Círculo con mi código: ${me?.shareCode.orEmpty()}") },
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 InkButton(
                     text = "Copiar mi código",
